@@ -61,7 +61,7 @@ export class OneDriveStorageProvider implements IStorageProvider {
       console.error('OneDrive upload error:', error);
       throw new Error('Failed to upload file to OneDrive', { cause: error });
     }
-    }
+  }
 
   async download(documentId: string): Promise<{ filePath: string; fileName: string }> {
     const accessToken = await this.getValidAccessToken();

@@ -44,13 +44,20 @@ export interface GeminiResult {
   groundingMetadata: GeminiGroundingMetadata;
 }
 
-const MODEL_BY_TYPE: Record<GeminiModelType, string> = {
-  pro: process.env.GEMINI_MODEL_PRO || 'gemini-3.1-pro-preview',
-  flash: process.env.GEMINI_MODEL_FLASH || 'gemini-3.8-flash',
-  lite: process.env.GEMINI_MODEL_LITE || 'gemini-3.5-flash-lite',
+const DEFAULT_MODELS: Record<GeminiModelType, string> = {
+  pro: 'gemini-3.1-pro-preview',
+  flash: 'gemini-3.8-flash',
+  lite: 'gemini-3.5-flash-lite',
 };
 
-export const DEFAULT_MODEL = MODEL_BY_TYPE.flash;
+function defaultForType(type: GeminiModelType): string {
+  if (type === 'pro') return process.env.GEMINI_MODEL_PRO || DEFAULT_MODELS.pro;
+  if (type === 'flash') return process.env.GEMINI_MODEL_FLASH || DEFAULT_MODELS.flash;
+  if (type === 'lite') return process.env.GEMINI_MODEL_LITE || DEFAULT_MODELS.lite;
+  return DEFAULT_MODELS.flash;
+}
+
+export const DEFAULT_MODEL = DEFAULT_MODELS.flash;
 
 /**
  * Resolve the requested model to a concrete model id.
@@ -63,10 +70,10 @@ export const DEFAULT_MODEL = MODEL_BY_TYPE.flash;
  */
 export function resolveModel(modelType?: string): string {
   const raw = String(modelType ?? '').trim().toLowerCase();
-  if (!raw) return DEFAULT_MODEL;
-  if (raw in MODEL_BY_TYPE) return MODEL_BY_TYPE[raw as GeminiModelType];
+  if (!raw) return defaultForType('flash');
+  if (raw in DEFAULT_MODELS) return defaultForType(raw as GeminiModelType);
   if (/^gemini[a-z0-9._-]{0,50}$/.test(raw)) return raw;
-  return DEFAULT_MODEL;
+  return defaultForType('flash');
 }
 
 export function isGeminiConfigured(): boolean {
