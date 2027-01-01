@@ -3,10 +3,22 @@ import { Navigate } from 'react-router-dom';
 import type { ReactNode } from 'react';
 
 const CLINICAL_ROLES = new Set([
+  // Core clinical roles
   'doctor', 'Doctor',
   'nurse', 'Nurse',
   'pharmacist', 'Pharmacist',
+  // Front desk / Reception
+  'receptionist', 'Receptionist',
   'front_desk', 'Front Desk', 'frontdesk', 'Frontdesk',
+  // Clinical support roles
+  'lab_technician', 'Lab Technician',
+  'radiology_technician', 'Radiology Technician',
+  // Administrative clinical roles
+  'hospital_management', 'Hospital Management',
+  'medical_records_clerk', 'Medical Records Clerk',
+  // Financial/Insurance clinical roles
+  'billing_specialist', 'Billing Specialist',
+  'insurance_coordinator', 'Insurance Coordinator',
 ]);
 
 export function ClinicalRoute({ children }: { children: ReactNode }) {
