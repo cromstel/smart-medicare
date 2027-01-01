@@ -1,4 +1,8 @@
-﻿2026-11-08 - Theme contrast audit: replace hardcoded text-white/text-black with semantic -foreground tokens on dynamic status backgrounds (CriticalVitalsAlertWidget, CriticalHealthAlertsSection, VideoConsultationModal triage badges, ShiftSchedulerModule, InventoryForecastingModule). All verification gates pass.
+﻿2027-01-01 - Dependency security remediation: server audit 9 → 0
+- Server dependency advisories resolved (axios, minimatch, mysql2, unzipper, vite, semver). `npm audit` now reports 0 vulnerabilities in both the root and server trees.
+- No source change, no schema change, no credential impact; the dependency versions move within their declared ranges and the server build and lint gates pass.
+
+2026-11-08 - Theme contrast audit: replace hardcoded text-white/text-black with semantic -foreground tokens on dynamic status backgrounds (CriticalVitalsAlertWidget, CriticalHealthAlertsSection, VideoConsultationModal triage badges, ShiftSchedulerModule, InventoryForecastingModule). All verification gates pass.
 
 2026-10-25 - Dependency remediation: root 24->0, server 19->0
 - Root and server npm audit now report 0 vulnerabilities. Root verify passes (exit 0); server verify unchanged (pre-existing env/DB failures).
