@@ -75,6 +75,11 @@ const SuperAdminOperations = timedLazy('super-admin-operations', () => import('.
 const SharedPatientSummaryPage = timedLazy('shared-patient-summary', () => import('./pages/SharedPatientSummaryPage'));
 const PatientPortalPage = timedLazy('patient-portal', () => import('./pages/PatientPortalPage'));
 const HospitalRegistrationPage = timedLazy('hospital-registration', () => import('./pages/HospitalRegistrationPage'));
+const VitalsPage = timedLazy('vitals', () => import('./pages/VitalsPage'));
+const ClinicalNotesPage = timedLazy('clinical-notes', () => import('./pages/ClinicalNotesPage'));
+const EmergencyPage = timedLazy('emergency', () => import('./pages/EmergencyPage'));
+const MedicationAdministrationPage = timedLazy('medication-administration', () => import('./pages/MedicationAdministrationPage'));
+const DispensingEventsPage = timedLazy('dispensing-events', () => import('./pages/DispensingEventsPage'));
 
 function PageLoader() {
   return (
@@ -206,6 +211,12 @@ function AppRoutes() {
           <Route path="/roles" element={<RolesPage />} />
           <Route path="/audit-logs" element={<AuditLogsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          {/* New clinical pages - Workstream 1 */}
+          <Route path="/vitals" element={<VitalsPage />} />
+          <Route path="/clinical-notes" element={<ClinicalNotesPage />} />
+          <Route path="/emergency" element={<EmergencyPage />} />
+          <Route path="/medication-administrations" element={<MedicationAdministrationPage />} />
+          <Route path="/dispensing-events" element={<DispensingEventsPage />} />
         </Route>
 
         {/* Staff/admin and patient portal — kept off the shared clinical path */}

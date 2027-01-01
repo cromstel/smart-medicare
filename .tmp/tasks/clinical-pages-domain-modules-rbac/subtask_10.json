@@ -1,0 +1,44 @@
+{
+  "id": "clinical-pages-domain-modules-rbac-10",
+  "seq": "10",
+  "title": "Create insurance tables (claims, policies) via migration",
+  "status": "pending",
+  "depends_on": [],
+  "parallel": true,
+  "suggested_agent": "CoderAgent",
+  "context_files": [
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\backend-patterns\\SKILL.md",
+      "lines": "1-80",
+      "reason": "Database patterns, migrations, schema design"
+    },
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\security-review\\SKILL.md",
+      "lines": "1-60",
+      "reason": "SQL injection prevention, parameterized queries"
+    }
+  ],
+  "reference_files": [
+    "C:\\projects\\smart-health-management\\server\\src\\database\\schema.sql",
+    "C:\\projects\\smart-health-management\\server\\src\\database\\seed.sql"
+  ],
+  "acceptance_criteria": [
+    "Migration file created: server/migrations/012_insurance.sql",
+    "insurance_policies table created with columns: id, patient_id, provider_name, policy_number, group_number, plan_type, coverage_type, effective_date, expiry_date, copay_amount, deductible_amount, status, created_at",
+    "insurance_claims table created with columns: id, patient_id, policy_id, claim_number, service_date, provider_name, procedure_codes, diagnosis_codes, billed_amount, allowed_amount, paid_amount, patient_responsibility, status, submission_date, adjudication_date, denial_reason, notes, created_at",
+    "Foreign keys to patients, insurance_policies tables",
+    "Indexes on patient_id, status, service_date, claim_number for query performance",
+    "CHECK constraints on status enums and plan_type",
+    "Seed data added for insurance_policies and insurance_claims in seed.sql",
+    "Migration is idempotent and re-runnable"
+  ],
+  "deliverables": [
+    "server/migrations/012_insurance.sql",
+    "Updated server/src/database/seed.sql with insurance seed data"
+  ],
+  "bounded_context": "clinical-workstation",
+  "module": "@app/insurance",
+  "vertical_slice": "insurance-module",
+  "contracts": [],
+  "related_adrs": []
+}

@@ -1,0 +1,72 @@
+{
+  "id": "clinical-pages-domain-modules-rbac-08",
+  "seq": "08",
+  "title": "Create radiology.routes.ts with radiology and radiology_orders endpoints",
+  "status": "pending",
+  "depends_on": ["07"],
+  "parallel": false,
+  "suggested_agent": "CoderAgent",
+  "context_files": [
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\backend-patterns\\SKILL.md",
+      "lines": "1-100",
+      "reason": "API design, repository/service layers, validation"
+    },
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\api-design\\SKILL.md",
+      "lines": "1-150",
+      "reason": "REST API design patterns, pagination, filtering, error responses"
+    },
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\security-review\\SKILL.md",
+      "lines": "1-100",
+      "reason": "Input validation, authorization checks"
+    }
+  ],
+  "reference_files": [
+    "C:\\projects\\smart-health-management\\server\\src\\routes\\vitals.routes.ts",
+    "C:\\projects\\smart-health-management\\server\\src\\routes\\lab.routes.ts",
+    "C:\\projects\\smart-health-management\\server\\src\\middleware\\auth.ts",
+    "C:\\projects\\smart-health-management\\server\\src\\database\\schema.sql"
+  ],
+  "acceptance_criteria": [
+    "radiology.routes.ts created at server/src/routes/radiology.routes.ts",
+    "GET /api/radiology with query params (patientId, status, limit, offset)",
+    "GET /api/radiology/:id for single study",
+    "POST /api/radiology with validation (requirePermission 'radiology:add')",
+    "PUT /api/radiology/:id (requirePermission 'radiology:edit')",
+    "DELETE /api/radiology/:id (requirePermission 'radiology:delete')",
+    "GET /api/radiology/orders with query params (patientId, status, limit, offset)",
+    "GET /api/radiology/orders/:id for single order",
+    "POST /api/radiology/orders with validation (requirePermission 'radiology_orders:add')",
+    "PUT /api/radiology/orders/:id (requirePermission 'radiology_orders:edit')",
+    "All routes use authenticate, enforcePasswordChange middleware",
+    "All routes use express-validator for input validation",
+    "Column whitelist pattern for UPDATE operations (ALLOWED_UPDATE_FIELDS)",
+    "Routes registered in server/src/index.ts"
+  ],
+  "deliverables": [
+    "server/src/routes/radiology.routes.ts",
+    "server/src/controllers/radiology.controller.ts",
+    "server/src/services/radiology.service.ts",
+    "Updated server/src/index.ts with radiology routes registration"
+  ],
+  "bounded_context": "clinical-workstation",
+  "module": "@app/radiology",
+  "vertical_slice": "radiology-module",
+  "contracts": [
+    {
+      "type": "api",
+      "name": "RadiologyAPI",
+      "path": "server/src/routes/radiology.routes.ts",
+      "status": "defined"
+    },
+    {
+      "type": "api",
+      "name": "RadiologyOrdersAPI",
+      "path": "server/src/routes/radiology.routes.ts",
+      "status": "defined"
+    }
+  ],
+  "related_adrs": []
+}

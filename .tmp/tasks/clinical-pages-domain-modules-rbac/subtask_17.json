@@ -1,0 +1,49 @@
+{
+  "id": "clinical-pages-domain-modules-rbac-17",
+  "seq": "17",
+  "title": "Update CHANGELOG.md and local documentation for all new features",
+  "status": "pending",
+  "depends_on": ["01", "02", "03", "06", "09", "12", "14", "15", "16"],
+  "parallel": false,
+  "suggested_agent": "CoderAgent",
+  "context_files": [
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\documentation\\SKILL.md",
+      "lines": "1-100",
+      "reason": "Documentation patterns and requirements"
+    }
+  ],
+  "reference_files": [
+    "C:\\projects\\smart-health-management\\CHANGELOG.md",
+    "C:\\projects\\smart-health-management\\docs\\CHANGELOG.md",
+    "C:\\projects\\smart-health-management\\DOCUMENTATION.md",
+    "C:\\projects\\smart-health-management\\docs\\DATABASE.md",
+    "C:\\projects\\smart-health-management\\docs\\API.md"
+  ],
+  "acceptance_criteria": [
+    "CHANGELOG.md updated with entry for v1.2.0 clinical pages, domain modules, RBAC tests",
+    "Entry includes: Vitals page, Clinical Notes page, Emergency page",
+    "Entry includes: Lab Results module, Radiology module, Insurance module",
+    "Entry includes: RBAC integration tests for 13 roles, hospital isolation, permission mapping",
+    "Entry notes: Security posture (no gradients, zero TS errors, hospital-scoped isolation)",
+    "Entry notes: Accessibility conformance (WCAG 2.2 AA)",
+    "Entry notes: No implementation details (file paths, schema identifiers, tooling internals)",
+    "docs/CHANGELOG.md updated with same entry",
+    "DOCUMENTATION.md updated with new clinical pages and modules in feature list",
+    "docs/DATABASE.md updated with new tables: lab_results, lab_orders, radiology, radiology_orders, insurance_policies, insurance_claims",
+    "docs/API.md updated with new endpoints for all 3 domain modules",
+    "All documentation follows public docs policy (no credentials, no internal paths)"
+  ],
+  "deliverables": [
+    "Updated CHANGELOG.md",
+    "Updated docs/CHANGELOG.md",
+    "Updated DOCUMENTATION.md",
+    "Updated docs/DATABASE.md",
+    "Updated docs/API.md"
+  ],
+  "bounded_context": "clinical-workstation",
+  "module": "@app/clinical",
+  "vertical_slice": "documentation",
+  "contracts": [],
+  "related_adrs": []
+}

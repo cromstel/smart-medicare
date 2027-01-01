@@ -1,0 +1,55 @@
+{
+  "id": "clinical-pages-domain-modules-rbac-14",
+  "seq": "14",
+  "title": "E2E tests: Each role's clinical workstation access (13 roles)",
+  "status": "pending",
+  "depends_on": ["13"],
+  "parallel": false,
+  "suggested_agent": "CoderAgent",
+  "context_files": [
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\e2e-testing\\SKILL.md",
+      "lines": "1-200",
+      "reason": "Playwright E2E testing patterns, critical user flows"
+    },
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\tdd-workflow\\SKILL.md",
+      "lines": "1-100",
+      "reason": "Test-driven development with 80%+ coverage"
+    }
+  ],
+  "reference_files": [
+    "C:\\projects\\smart-health-management\\server\\src\\database\\seed.sql",
+    "C:\\projects\\smart-health-management\\src\\components\\layout\\AppSidebar.tsx",
+    "C:\\projects\\smart-health-management\\src\\tests\\rbac\\rbacTestUtils.ts",
+    "C:\\projects\\smart-health-management\\playwright.config.ts"
+  ],
+  "acceptance_criteria": [
+    "Test file created: src/tests/rbac/clinicalWorkstationAccess.spec.ts",
+    "Tests verify each of 13 roles can/cannot access clinical pages based on seed.sql permissions",
+    "super_admin: full access to all pages (all modules)",
+    "admin: full access to all clinical modules (patients, appointments, emergency, lab, radiology, insurance, pharmacy, etc.)",
+    "doctor: patients:view/add/edit, appointments:view/add/edit, medical_history:view/add/edit, emergency:view/add/edit",
+    "patient: appointments:view/add, medical_history:view",
+    "nurse: patients:view/edit, appointments:view/add/edit, medical_history:view/add/edit, emergency:view/edit",
+    "pharmacist: pharmacy:view/add/edit, inventory:view/add/edit",
+    "lab_technician: patients:view, lab_results:view/add/edit, lab_orders:view/add/edit, medical_history:view",
+    "hospital_management: dashboard:view, hospitals:view/add/edit, departments:view/add/edit, staff:view/add/edit, patients:view, appointments:view/add/edit, finance/financial:view/add/edit, reports:view/add/edit, settings:edit",
+    "receptionist: patients:view/add/edit, appointments:view/add/edit, dashboard:view",
+    "billing_specialist: finance/financial:view/add/edit, patients:view, appointments:view",
+    "insurance_coordinator: patients:view/add/edit, appointments:view, finance:view/add/edit, insurance:view/add/edit",
+    "medical_records_clerk: patients:view/add/edit, documents:view/add/edit, medical_history:view/add/edit",
+    "radiology_technician: patients:view, radiology:view/add/edit, radiology_orders:view/add/edit, medical_history:view",
+    "Tests verify navigation items appear/disappear based on hasPermission in AppSidebar",
+    "Tests use Page Object Models from rbacTestUtils",
+    "All tests pass in Playwright"
+  ],
+  "deliverables": [
+    "src/tests/rbac/clinicalWorkstationAccess.spec.ts"
+  ],
+  "bounded_context": "clinical-workstation",
+  "module": "@app/clinical",
+  "vertical_slice": "rbac-integration-tests",
+  "contracts": [],
+  "related_adrs": []
+}

@@ -1,0 +1,65 @@
+{
+  "id": "clinical-pages-domain-modules-rbac-12",
+  "seq": "12",
+  "title": "Create InsurancePage.tsx with routing and navigation",
+  "status": "pending",
+  "depends_on": ["11"],
+  "parallel": true,
+  "suggested_agent": "CoderAgent",
+  "context_files": [
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\frontend-patterns\\SKILL.md",
+      "lines": "1-150",
+      "reason": "React component patterns, data fetching, tables, forms"
+    },
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\coding-standards\\SKILL.md",
+      "lines": "1-80",
+      "reason": "TypeScript naming, immutability, error handling"
+    }
+  ],
+  "reference_files": [
+    "C:\\projects\\smart-health-management\\src\\pages\\PatientsPage.tsx",
+    "C:\\projects\\smart-health-management\\src\\services\\api.ts",
+    "C:\\projects\\smart-health-management\\src\\App.tsx",
+    "C:\\projects\\smart-health-management\\src\\components\\layout\\AppSidebar.tsx",
+    "C:\\projects\\smart-health-management\\server\\src\\routes\\insurance.routes.ts"
+  ],
+  "acceptance_criteria": [
+    "InsurancePage.tsx created at src/pages/InsurancePage.tsx",
+    "Route /insurance added to App.tsx under ClinicalRoute",
+    "Navigation item added to AppSidebar.tsx with Shield icon",
+    "moduleForPath('/insurance') returns 'insurance'",
+    "Page fetches data via api.getInsurancePolicies/api.getInsuranceClaims (to be added to api.ts)",
+    "Page supports create, read, update, delete for policies and claims with permission checks",
+    "Page includes tabs for Policies and Claims views",
+    "Page checks hasPermission('insurance:view/add/edit/delete')",
+    "Page follows dark theme with navy/sea-blue design tokens only",
+    "No gradients used - flat colors from design tokens",
+    "TypeScript compiles with zero errors"
+  ],
+  "deliverables": [
+    "src/pages/InsurancePage.tsx",
+    "Updated src/services/api.ts with insurance endpoints",
+    "Updated src/App.tsx with insurance route",
+    "Updated src/components/layout/AppSidebar.tsx with insurance nav item"
+  ],
+  "bounded_context": "clinical-workstation",
+  "module": "@app/insurance",
+  "vertical_slice": "insurance-module",
+  "contracts": [
+    {
+      "type": "api",
+      "name": "InsurancePoliciesAPI",
+      "path": "server/src/routes/insurance.routes.ts",
+      "status": "implemented"
+    },
+    {
+      "type": "api",
+      "name": "InsuranceClaimsAPI",
+      "path": "server/src/routes/insurance.routes.ts",
+      "status": "implemented"
+    }
+  ],
+  "related_adrs": []
+}

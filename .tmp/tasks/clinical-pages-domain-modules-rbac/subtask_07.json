@@ -1,0 +1,44 @@
+{
+  "id": "clinical-pages-domain-modules-rbac-07",
+  "seq": "07",
+  "title": "Create radiology and radiology_orders database tables via migration",
+  "status": "pending",
+  "depends_on": [],
+  "parallel": true,
+  "suggested_agent": "CoderAgent",
+  "context_files": [
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\backend-patterns\\SKILL.md",
+      "lines": "1-80",
+      "reason": "Database patterns, migrations, schema design"
+    },
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\security-review\\SKILL.md",
+      "lines": "1-60",
+      "reason": "SQL injection prevention, parameterized queries"
+    }
+  ],
+  "reference_files": [
+    "C:\\projects\\smart-health-management\\server\\src\\database\\schema.sql",
+    "C:\\projects\\smart-health-management\\server\\src\\database\\seed.sql"
+  ],
+  "acceptance_criteria": [
+    "Migration file created: server/migrations/011_radiology.sql",
+    "radiology table created with columns: id, patient_id, order_id, study_type, body_part, findings, impression, status, performed_at, performed_by, image_url, created_at",
+    "radiology_orders table created with columns: id, patient_id, doctor_id, study_type, body_part, clinical_indication, priority, status, ordered_at, scheduled_at, completed_at, notes, created_at",
+    "Foreign keys to patients, users (doctor), staff tables",
+    "Indexes on patient_id, status, performed_at for query performance",
+    "CHECK constraints on status enums and study_type",
+    "Seed data added for radiology and radiology_orders in seed.sql",
+    "Migration is idempotent and re-runnable"
+  ],
+  "deliverables": [
+    "server/migrations/011_radiology.sql",
+    "Updated server/src/database/seed.sql with radiology seed data"
+  ],
+  "bounded_context": "clinical-workstation",
+  "module": "@app/radiology",
+  "vertical_slice": "radiology-module",
+  "contracts": [],
+  "related_adrs": []
+}

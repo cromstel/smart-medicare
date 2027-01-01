@@ -31,6 +31,9 @@ import {
   BarChart3,
   ClipboardCheck,
   Sparkles,
+  Heart,
+  AlertTriangle,
+  Package,
 } from 'lucide-react';
 
 const menuItems = [
@@ -47,6 +50,20 @@ const menuItems = [
   { title: 'Inventory Reports', icon: BarChart3, path: '/inventory-reports' },
   { title: 'Prescription', icon: ClipboardCheck, path: '/prescriptions' },
   { title: 'Financial', icon: DollarSign, path: '/financial' },
+  // New clinical pages - Workstream 1
+  { title: 'Vitals', icon: Heart, path: '/vitals' },
+  { title: 'Clinical Notes', icon: FileText, path: '/clinical-notes' },
+  { title: 'Emergency', icon: AlertTriangle, path: '/emergency' },
+  { title: 'Medication Admin (MAR)', icon: Pill, path: '/medication-administrations' },
+  { title: 'Dispensing Events', icon: Package, path: '/dispensing-events' },
+];
+
+const clinicalItems = [
+  { title: 'Vitals', icon: Heart, path: '/vitals' },
+  { title: 'Clinical Notes', icon: FileText, path: '/clinical-notes' },
+  { title: 'Emergency', icon: AlertTriangle, path: '/emergency' },
+  { title: 'Medication Admin (MAR)', icon: Pill, path: '/medication-administrations' },
+  { title: 'Dispensing Events', icon: ClipboardList, path: '/dispensing-events' },
 ];
 
 const adminItems = [
@@ -75,17 +92,29 @@ export function AppSidebar() {
     if (path.startsWith('/ai-assistant')) return 'dashboard';
     if (path.startsWith('/patients')) return 'patients';
     if (path.startsWith('/appointments')) return 'appointments';
-    if (path.startsWith('/hospitals')) return 'hospital';
+    if (path.startsWith('/hospitals')) return 'hospitals';
     if (path.startsWith('/staff')) return 'staff';
     if (path.startsWith('/documents')) return 'documents';
     if (path.startsWith('/pharmacy')) return 'pharmacy';
     if (path.startsWith('/purchase-orders')) return 'purchaseOrder';
     if (path.startsWith('/inventory-reports')) return 'pharmacy';
-    if (path.startsWith('/prescriptions')) return 'pharmacy';
+    if (path.startsWith('/prescriptions')) return 'prescriptions';
     if (path.startsWith('/financial')) return 'financial';
     if (path.startsWith('/roles')) return 'role';
     if (path.startsWith('/audit-logs')) return 'superAdmin';
     if (path.startsWith('/settings')) return 'settings';
+    // New clinical pages - Workstream 1
+    if (path.startsWith('/vitals')) return 'patients';
+    if (path.startsWith('/clinical-notes')) return 'patients';
+    if (path.startsWith('/emergency')) return 'emergency';
+    if (path.startsWith('/medication-administrations')) return 'pharmacy';
+    if (path.startsWith('/dispensing-events')) return 'pharmacy';
+    // Domain modules - Workstream 2
+    if (path.startsWith('/lab-results')) return 'lab_results';
+    if (path.startsWith('/lab-orders')) return 'lab_orders';
+    if (path.startsWith('/radiology')) return 'radiology';
+    if (path.startsWith('/radiology-orders')) return 'radiology_orders';
+    if (path.startsWith('/insurance')) return 'insurance';
     return '';
   };
 
@@ -104,6 +133,32 @@ export function AppSidebar() {
               {menuItems
                 .filter((mi) => {
                   const m = moduleForPath(mi.path);
+                  return m && hasPermission(`${m}:view`);
+                })
+                .map((item) => (
+                  <SidebarMenuItem key={item.path}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={isPathActive(item.path)}
+                      aria-current={isPathActive(item.path) ? 'page' : undefined}
+                    >
+                      <Link to={item.path}>
+                        <item.icon className="h-4 w-4" aria-hidden="true" />
+                        <span>{item.title}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+        <SidebarGroup>
+          <SidebarGroupLabel>Clinical</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {clinicalItems
+                .filter((ci) => {
+                  const m = moduleForPath(ci.path);
                   return m && hasPermission(`${m}:view`);
                 })
                 .map((item) => (

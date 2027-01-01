@@ -585,6 +585,87 @@ class ApiService {
     return data;
   }
 
+  // Generic HTTP methods - with overloads matching page calling patterns
+  /**
+   * Generic GET request.
+   * Overloads:
+   * - get(path: string)
+   * - get(path: string, query: Record<string, any>)
+   */
+  async get<T = any>(path: string): Promise<T>;
+  async get<T = any>(path: string, query: Record<string, any>): Promise<T>;
+  async get<T = any>(path: string, query?: Record<string, any>): Promise<T> {
+    let url: string;
+    if (path.includes('?')) {
+      url = `${API_BASE_URL}${path.startsWith('/') ? path : '/' + path}`;
+    } else if (query && typeof query === 'object') {
+      url = `${API_BASE_URL}${path.startsWith('/') ? path : '/' + path}?${new URLSearchParams(query as any).toString()}`;
+    } else {
+      url = `${API_BASE_URL}${path.startsWith('/') ? path : '/' + path}`;
+    }
+    const response = await fetch(url, { headers: this.getHeaders() });
+    return this.handleResponse<T>(response);
+  }
+
+  /**
+   * Generic POST request.
+   * Overload: post(path: string, body: unknown)
+   */
+  async post<T = any>(path: string, body: unknown): Promise<T>;
+  async post<T = any>(path: string, body: unknown): Promise<T> {
+    const url = `${API_BASE_URL}${path.startsWith('/') ? path : '/' + path}`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify(body),
+    });
+    return this.handleResponse<T>(response);
+  }
+
+  /**
+   * Generic PUT request.
+   * Overload: put(path: string, body: unknown)
+   */
+  async put<T = any>(path: string, body: unknown): Promise<T>;
+  async put<T = any>(path: string, body: unknown): Promise<T> {
+    const url = `${API_BASE_URL}${path.startsWith('/') ? path : '/' + path}`;
+    const response = await fetch(url, {
+      method: 'PUT',
+      headers: this.getHeaders(),
+      body: JSON.stringify(body),
+    });
+    return this.handleResponse<T>(response);
+  }
+
+  /**
+   * Generic PATCH request.
+   * Overload: patch(path: string, body: unknown)
+   */
+  async patch<T = any>(path: string, body: unknown): Promise<T>;
+  async patch<T = any>(path: string, body: unknown): Promise<T> {
+    const url = `${API_BASE_URL}${path.startsWith('/') ? path : '/' + path}`;
+    const response = await fetch(url, {
+      method: 'PATCH',
+      headers: this.getHeaders(),
+      body: JSON.stringify(body),
+    });
+    return this.handleResponse<T>(response);
+  }
+
+  /**
+   * Generic DELETE request.
+   * Overload: delete(path: string)
+   */
+  async delete<T = any>(path: string): Promise<T>;
+  async delete<T = any>(path: string): Promise<T> {
+    const url = `${API_BASE_URL}${path.startsWith('/') ? path : '/' + path}`;
+    const response = await fetch(url, {
+      method: 'DELETE',
+      headers: this.getHeaders(),
+    });
+    return this.handleResponse<T>(response);
+  }
+
   // Auth endpoints
   async login(email: string, password: string) {
     await this.ensureCsrfToken();

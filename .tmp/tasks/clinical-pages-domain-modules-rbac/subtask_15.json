@@ -1,0 +1,58 @@
+{
+  "id": "clinical-pages-domain-modules-rbac-15",
+  "seq": "15",
+  "title": "E2E tests: Hospital-scoped isolation (Hospital A user cannot access Hospital B data)",
+  "status": "pending",
+  "depends_on": ["13"],
+  "parallel": true,
+  "suggested_agent": "CoderAgent",
+  "context_files": [
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\e2e-testing\\SKILL.md",
+      "lines": "1-200",
+      "reason": "Playwright E2E testing patterns, critical user flows"
+    },
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\security-review\\SKILL.md",
+      "lines": "1-100",
+      "reason": "Authorization checks, tenant isolation"
+    }
+  ],
+  "reference_files": [
+    "C:\\projects\\smart-health-management\\server\\src\\middleware\\tenant.ts",
+    "C:\\projects\\smart-health-management\\server\\src\\database\\schema.sql",
+    "C:\\projects\\smart-health-management\\src\\tests\\rbac\\rbacTestUtils.ts",
+    "C:\\projects\\smart-health-management\\playwright.config.ts"
+  ],
+  "acceptance_criteria": [
+    "Test file created: src/tests/rbac/hospitalIsolation.spec.ts",
+    "Test setup: Create test users in Hospital A and Hospital B",
+    "Test setup: Create test patients in Hospital A and Hospital B",
+    "Verify Hospital A doctor cannot read Hospital B patients via /api/patients",
+    "Verify Hospital A doctor cannot read Hospital B vitals via /api/vitals",
+    "Verify Hospital A doctor cannot read Hospital B clinical notes via /api/clinical-notes",
+    "Verify Hospital A doctor cannot read Hospital B emergency admissions via /api/emergency",
+    "Verify Hospital A doctor cannot read Hospital B lab results via /api/lab/results",
+    "Verify Hospital A doctor cannot read Hospital B radiology via /api/radiology",
+    "Verify Hospital A doctor cannot read Hospital B insurance via /api/insurance",
+    "API returns 404 (not 403) for cross-hospital access per middleware/tenant.ts contract",
+    "Frontend shows 'not available to you' message for 404 responses",
+    "Tests use Page Object Models from rbacTestUtils",
+    "All tests pass in Playwright"
+  ],
+  "deliverables": [
+    "src/tests/rbac/hospitalIsolation.spec.ts"
+  ],
+  "bounded_context": "clinical-workstation",
+  "module": "@app/clinical",
+  "vertical_slice": "rbac-integration-tests",
+  "contracts": [
+    {
+      "type": "api",
+      "name": "TenantMiddleware",
+      "path": "server/src/middleware/tenant.ts",
+      "status": "implemented"
+    }
+  ],
+  "related_adrs": []
+}

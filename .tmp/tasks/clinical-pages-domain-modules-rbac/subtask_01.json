@@ -1,0 +1,57 @@
+{
+  "id": "clinical-pages-domain-modules-rbac-01",
+  "seq": "01",
+  "title": "Create VitalsPage.tsx with routing and navigation integration",
+  "status": "pending",
+  "depends_on": [],
+  "parallel": false,
+  "suggested_agent": "CoderAgent",
+  "context_files": [
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\frontend-patterns\\SKILL.md",
+      "lines": "1-100",
+      "reason": "React component patterns, lazy loading, composition"
+    },
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\coding-standards\\SKILL.md",
+      "lines": "1-80",
+      "reason": "TypeScript naming, immutability, error handling"
+    }
+  ],
+  "reference_files": [
+    "C:\\projects\\smart-health-management\\src\\pages\\PatientsPage.tsx",
+    "C:\\projects\\smart-health-management\\src\\components\\vitals\\PatientVitalsModule.tsx",
+    "C:\\projects\\smart-health-management\\src\\services\\vitalsService.ts",
+    "C:\\projects\\smart-health-management\\src\\types\\vitals.ts",
+    "C:\\projects\\smart-health-management\\src\\App.tsx",
+    "C:\\projects\\smart-health-management\\src\\components\\layout\\AppSidebar.tsx"
+  ],
+  "acceptance_criteria": [
+    "VitalsPage.tsx created at src/pages/VitalsPage.tsx",
+    "Route /vitals added to App.tsx under ClinicalRoute",
+    "Navigation item added to AppSidebar.tsx menuItems with Vitals icon",
+    "moduleForPath('/vitals') returns 'patients' (already exists)",
+    "Page uses PatientVitalsModule component for vitals display",
+    "Page checks hasPermission('patients:view') before rendering",
+    "Page follows dark theme with navy/sea-blue design tokens only",
+    "No gradients used - flat colors from design tokens",
+    "TypeScript compiles with zero errors"
+  ],
+  "deliverables": [
+    "src/pages/VitalsPage.tsx",
+    "Updated src/App.tsx with /vitals route",
+    "Updated src/components/layout/AppSidebar.tsx with Vitals nav item"
+  ],
+  "bounded_context": "clinical-workstation",
+  "module": "@app/clinical",
+  "vertical_slice": "vitals-page",
+  "contracts": [
+    {
+      "type": "api",
+      "name": "VitalsAPI",
+      "path": "src/services/vitalsService.ts",
+      "status": "implemented"
+    }
+  ],
+  "related_adrs": []
+}

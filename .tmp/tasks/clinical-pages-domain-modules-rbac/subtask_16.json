@@ -1,0 +1,54 @@
+{
+  "id": "clinical-pages-domain-modules-rbac-16",
+  "seq": "16",
+  "title": "E2E tests: Module permission mappings (AppSidebar moduleForPath vs backend requirePermission)",
+  "status": "pending",
+  "depends_on": ["13"],
+  "parallel": true,
+  "suggested_agent": "CoderAgent",
+  "context_files": [
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\e2e-testing\\SKILL.md",
+      "lines": "1-200",
+      "reason": "Playwright E2E testing patterns"
+    },
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\security-review\\SKILL.md",
+      "lines": "1-100",
+      "reason": "Authorization checks, permission validation"
+    }
+  ],
+  "reference_files": [
+    "C:\\projects\\smart-health-management\\src\\components\\layout\\AppSidebar.tsx",
+    "C:\\projects\\smart-health-management\\server\\src\\routes\\vitals.routes.ts",
+    "C:\\projects\\smart-health-management\\server\\src\\routes\\clinicalNotes.routes.ts",
+    "C:\\projects\\smart-health-management\\server\\src\\routes\\emergency.routes.ts",
+    "C:\\projects\\smart-health-management\\server\\src\\routes\\lab.routes.ts",
+    "C:\\projects\\smart-health-management\\server\\src\\routes\\radiology.routes.ts",
+    "C:\\projects\\smart-health-management\\server\\src\\routes\\insurance.routes.ts",
+    "C:\\projects\\smart-health-management\\src\\tests\\rbac\\rbacTestUtils.ts"
+  ],
+  "acceptance_criteria": [
+    "Test file created: src/tests/rbac/permissionMapping.spec.ts",
+    "Verify moduleForPath('/vitals') === 'patients' matches backend requirePermission('patients', 'view')",
+    "Verify moduleForPath('/clinical-notes') === 'patients' matches backend requirePermission('patients', 'view')",
+    "Verify moduleForPath('/emergency') === 'emergency' matches backend requirePermission('emergency', 'view')",
+    "Verify moduleForPath('/lab-results') === 'lab_results' matches backend requirePermission('lab_results', 'view')",
+    "Verify moduleForPath('/lab-orders') === 'lab_orders' matches backend requirePermission('lab_orders', 'view')",
+    "Verify moduleForPath('/radiology') === 'radiology' matches backend requirePermission('radiology', 'view')",
+    "Verify moduleForPath('/radiology-orders') === 'radiology_orders' matches backend requirePermission('radiology_orders', 'view')",
+    "Verify moduleForPath('/insurance') === 'insurance' matches backend requirePermission('insurance', 'view')",
+    "Verify navigation items appear in AppSidebar only when hasPermission(module + ':view') is true",
+    "Verify disabled state on buttons when hasPermission(module + ':add/edit/delete') is false",
+    "Test each role's permission matrix matches seed.sql permissions table",
+    "All tests pass in Playwright"
+  ],
+  "deliverables": [
+    "src/tests/rbac/permissionMapping.spec.ts"
+  ],
+  "bounded_context": "clinical-workstation",
+  "module": "@app/clinical",
+  "vertical_slice": "rbac-integration-tests",
+  "contracts": [],
+  "related_adrs": []
+}
