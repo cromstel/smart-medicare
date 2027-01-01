@@ -1,0 +1,57 @@
+{
+  "id": "20",
+  "title": "RBAC Integration Tests - Module Permission Mapping Verification",
+  "description": "Create tests verifying AppSidebar moduleForPath mappings exactly match backend requirePermission module strings for all routes.",
+  "type": "test",
+  "parallel": true,
+  "depends_on": ["16", "17"],
+  "context_files": [
+    "C:/Users/Cardif Nordic/.config/opencode/smart-ecc/skills/coding-standards/SKILL.md",
+    "C:/Users/Cardif Nordic/.config/opencode/smart-ecc/skills/tdd-workflow/SKILL.md",
+    "C:/Users/Cardif Nordic/.config/opencode/smart-ecc/skills/e2e-testing/SKILL.md"
+  ],
+  "reference_files": [
+    "C:/projects/smart-health-management/src/components/layout/AppSidebar.tsx",
+    "C:/projects/smart-health-management/server/src/middleware/auth.ts",
+    "C:/projects/smart-health-management/server/src/routes/vitals.routes.ts",
+    "C:/projects/smart-health-management/server/src/routes/clinicalNotes.routes.ts",
+    "C:/projects/smart-health-management/server/src/routes/emergency.routes.ts",
+    "C:/projects/smart-health-management/server/src/routes/medicationAdministration.routes.ts",
+    "C:/projects/smart-health-management/server/src/routes/dispensingEvent.routes.ts",
+    "C:/projects/smart-health-management/server/src/routes/lab.routes.ts",
+    "C:/projects/smart-health-management/server/src/routes/radiology.routes.ts",
+    "C:/projects/smart-health-management/server/src/routes/insurance.routes.ts"
+  ],
+  "deliverables": [
+    "C:/projects/smart-health-management/e2e/rbac-module-mapping.spec.ts"
+  ],
+  "acceptance_criteria": [
+    "Test matrix: each frontend path → moduleForPath → backend requirePermission module",
+    "Verify /dashboard → 'dashboard' → requirePermission('dashboard', 'view')",
+    "Verify /patients → 'patients' → requirePermission('patients', 'view')",
+    "Verify /appointments → 'appointments' → requirePermission('appointments', 'view')",
+    "Verify /hospitals → 'hospitals' → requirePermission('hospitals', 'view')",
+    "Verify /staff → 'staff' → requirePermission('staff', 'view')",
+    "Verify /documents → 'documents' → requirePermission('documents', 'view')",
+    "Verify /pharmacy → 'pharmacy' → requirePermission('pharmacy', 'view')",
+    "Verify /purchase-orders → 'purchaseOrder' → requirePermission('purchaseOrder', 'view')",
+    "Verify /inventory-reports → 'pharmacy' → requirePermission('pharmacy', 'view')",
+    "Verify /prescriptions → 'prescriptions' → requirePermission('prescriptions', 'view')",
+    "Verify /financial → 'financial' → requirePermission('financial', 'view')",
+    "Verify /roles → 'role' → requirePermission('role', 'view')",
+    "Verify /audit-logs → 'superAdmin' → requirePermission('superAdmin', 'view')",
+    "Verify /settings → 'settings' → requirePermission('settings', 'view')",
+    "Verify /vitals → 'patients' → requirePermission('patients', 'view')",
+    "Verify /clinical-notes → 'patients' → requirePermission('patients', 'view')",
+    "Verify /emergency → 'emergency' → requirePermission('emergency', 'view')",
+    "Verify /medication-administrations → 'pharmacy' → requirePermission('pharmacy', 'view')",
+    "Verify /dispensing-events → 'pharmacy' → requirePermission('pharmacy', 'view')",
+    "Verify /lab-results → 'lab_results' → requirePermission('lab_results', 'view')",
+    "Verify /lab-orders → 'lab_orders' → requirePermission('lab_orders', 'view')",
+    "Verify /radiology → 'radiology' → requirePermission('radiology', 'view')",
+    "Verify /radiology-orders → 'radiology_orders' → requirePermission('radiology_orders', 'view')",
+    "Verify /insurance → 'insurance' → requirePermission('insurance', 'view')",
+    "Document any mismatches (finance vs financial, role vs roles)",
+    "TypeScript compiles without errors"
+  ]
+}

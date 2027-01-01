@@ -1,0 +1,46 @@
+{
+  "id": "clinical-pages-domain-modules-rbac-18",
+  "seq": "18",
+  "title": "Run validation gates: type-check, lint, tests, build for frontend and backend",
+  "status": "pending",
+  "depends_on": ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17"],
+  "parallel": false,
+  "suggested_agent": "CoderAgent",
+  "context_files": [
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\verification-loop\\SKILL.md",
+      "lines": "1-80",
+      "reason": "Verification phases: build, type-check, lint, tests, security, diff review"
+    }
+  ],
+  "reference_files": [
+    "C:\\projects\\smart-health-management\\package.json",
+    "C:\\projects\\smart-health-management\\server\\package.json",
+    "C:\\projects\\smart-health-management\\vitest.config.ts",
+    "C:\\projects\\smart-health-management\\playwright.config.ts"
+  ],
+  "acceptance_criteria": [
+    "Frontend validation passes sequentially:",
+    "  - npm run lint: no new errors",
+    "  - npm run type-check: clean (zero TS errors)",
+    "  - npm test -- --run: all 192 tests pass",
+    "  - npm run build: clean build",
+    "Backend validation passes sequentially:",
+    "  - cd server && npm run lint: no new errors",
+    "  - cd server && npm run build: clean TypeScript build",
+    "  - cd server && npm test -- --run: all 192 tests pass (6 skipped = env)",
+    "E2E tests pass: npx playwright test (all rbac tests pass)",
+    "Security scan: no hardcoded secrets, no console.log in src/",
+    "Coverage thresholds met: 90% lines/functions/statements, 85% branches",
+    "No gradients introduced (verify via grep for bg-gradient, linear-gradient)",
+    "Design tokens only: navy #001F3F, sea blue #0369A1, flat colors"
+  ],
+  "deliverables": [
+    "Verification report confirming all gates pass"
+  ],
+  "bounded_context": "clinical-workstation",
+  "module": "@app/clinical",
+  "vertical_slice": "validation",
+  "contracts": [],
+  "related_adrs": []
+}

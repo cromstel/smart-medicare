@@ -1,0 +1,44 @@
+{
+  "id": "clinical-pages-domain-modules-rbac-04",
+  "seq": "04",
+  "title": "Create lab_results and lab_orders database tables via migration",
+  "status": "pending",
+  "depends_on": [],
+  "parallel": false,
+  "suggested_agent": "CoderAgent",
+  "context_files": [
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\backend-patterns\\SKILL.md",
+      "lines": "1-80",
+      "reason": "Database patterns, migrations, schema design"
+    },
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\security-review\\SKILL.md",
+      "lines": "1-60",
+      "reason": "SQL injection prevention, parameterized queries"
+    }
+  ],
+  "reference_files": [
+    "C:\\projects\\smart-health-management\\server\\src\\database\\schema.sql",
+    "C:\\projects\\smart-health-management\\server\\src\\database\\seed.sql"
+  ],
+  "acceptance_criteria": [
+    "Migration file created: server/migrations/010_lab_results.sql",
+    "lab_results table created with columns: id, patient_id, order_id, test_name, result_value, reference_range, units, status, flags, performed_at, performed_by, created_at",
+    "lab_orders table created with columns: id, patient_id, doctor_id, test_codes, status, priority, ordered_at, collected_at, resulted_at, notes, created_at",
+    "Foreign keys to patients, users (doctor), staff tables",
+    "Indexes on patient_id, status, performed_at for query performance",
+    "CHECK constraints on status enums",
+    "Seed data added for lab_results and lab_orders in seed.sql",
+    "Migration is idempotent and re-runnable"
+  ],
+  "deliverables": [
+    "server/migrations/010_lab_results.sql",
+    "Updated server/src/database/seed.sql with lab seed data"
+  ],
+  "bounded_context": "clinical-workstation",
+  "module": "@app/lab",
+  "vertical_slice": "lab-results-module",
+  "contracts": [],
+  "related_adrs": []
+}

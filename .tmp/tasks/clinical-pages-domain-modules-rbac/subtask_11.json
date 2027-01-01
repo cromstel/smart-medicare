@@ -1,0 +1,73 @@
+{
+  "id": "clinical-pages-domain-modules-rbac-11",
+  "seq": "11",
+  "title": "Create insurance.routes.ts with claims and policies endpoints",
+  "status": "pending",
+  "depends_on": ["10"],
+  "parallel": false,
+  "suggested_agent": "CoderAgent",
+  "context_files": [
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\backend-patterns\\SKILL.md",
+      "lines": "1-100",
+      "reason": "API design, repository/service layers, validation"
+    },
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\api-design\\SKILL.md",
+      "lines": "1-150",
+      "reason": "REST API design patterns, pagination, filtering, error responses"
+    },
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\security-review\\SKILL.md",
+      "lines": "1-100",
+      "reason": "Input validation, authorization checks"
+    }
+  ],
+  "reference_files": [
+    "C:\\projects\\smart-health-management\\server\\src\\routes\\vitals.routes.ts",
+    "C:\\projects\\smart-health-management\\server\\src\\routes\\lab.routes.ts",
+    "C:\\projects\\smart-health-management\\server\\src\\middleware\\auth.ts",
+    "C:\\projects\\smart-health-management\\server\\src\\database\\schema.sql"
+  ],
+  "acceptance_criteria": [
+    "insurance.routes.ts created at server/src/routes/insurance.routes.ts",
+    "GET /api/insurance/policies with query params (patientId, status, limit, offset)",
+    "GET /api/insurance/policies/:id for single policy",
+    "POST /api/insurance/policies with validation (requirePermission 'insurance:add')",
+    "PUT /api/insurance/policies/:id (requirePermission 'insurance:edit')",
+    "DELETE /api/insurance/policies/:id (requirePermission 'insurance:delete')",
+    "GET /api/insurance/claims with query params (patientId, status, limit, offset)",
+    "GET /api/insurance/claims/:id for single claim",
+    "POST /api/insurance/claims with validation (requirePermission 'insurance:add')",
+    "PUT /api/insurance/claims/:id (requirePermission 'insurance:edit')",
+    "POST /api/insurance/claims/:id/submit for claim submission workflow",
+    "All routes use authenticate, enforcePasswordChange middleware",
+    "All routes use express-validator for input validation",
+    "Column whitelist pattern for UPDATE operations (ALLOWED_UPDATE_FIELDS)",
+    "Routes registered in server/src/index.ts"
+  ],
+  "deliverables": [
+    "server/src/routes/insurance.routes.ts",
+    "server/src/controllers/insurance.controller.ts",
+    "server/src/services/insurance.service.ts",
+    "Updated server/src/index.ts with insurance routes registration"
+  ],
+  "bounded_context": "clinical-workstation",
+  "module": "@app/insurance",
+  "vertical_slice": "insurance-module",
+  "contracts": [
+    {
+      "type": "api",
+      "name": "InsurancePoliciesAPI",
+      "path": "server/src/routes/insurance.routes.ts",
+      "status": "defined"
+    },
+    {
+      "type": "api",
+      "name": "InsuranceClaimsAPI",
+      "path": "server/src/routes/insurance.routes.ts",
+      "status": "defined"
+    }
+  ],
+  "related_adrs": []
+}

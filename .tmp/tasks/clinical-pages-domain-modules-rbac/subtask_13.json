@@ -1,0 +1,46 @@
+{
+  "id": "clinical-pages-domain-modules-rbac-13",
+  "seq": "13",
+  "title": "Create RBAC test infrastructure: test users for all 13 roles, helper utilities",
+  "status": "pending",
+  "depends_on": ["01", "02", "03", "06", "09", "12"],
+  "parallel": false,
+  "suggested_agent": "CoderAgent",
+  "context_files": [
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\e2e-testing\\SKILL.md",
+      "lines": "1-150",
+      "reason": "Playwright E2E testing patterns, Page Object Model"
+    },
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\tdd-workflow\\SKILL.md",
+      "lines": "1-100",
+      "reason": "Test-driven development with 80%+ coverage"
+    }
+  ],
+  "reference_files": [
+    "C:\\projects\\smart-health-management\\server\\src\\database\\seed.sql",
+    "C:\\projects\\smart-health-management\\src\\tests\\EmergencyModeModule.test.tsx",
+    "C:\\projects\\smart-health-management\\src\\components\\layout\\AppSidebar.tsx",
+    "C:\\projects\\smart-health-management\\playwright.config.ts"
+  ],
+  "acceptance_criteria": [
+    "Test utilities created at src/tests/rbac/rbacTestUtils.ts",
+    "Helper functions: loginAs(role), checkPermission(role, module, action), verifyHospitalIsolation(userA, userB)",
+    "Page Object Models for: VitalsPage, ClinicalNotesPage, EmergencyPage, LabResultsPage, LabOrdersPage, RadiologyPage, RadiologyOrdersPage, InsurancePage",
+    "Test fixtures for 13 roles from seed.sql: super_admin, admin, doctor, patient, nurse, pharmacist, lab_technician, hospital_management, receptionist, billing_specialist, insurance_coordinator, medical_records_clerk, radiology_technician",
+    "Test data setup: create test patients in Hospital A and Hospital B",
+    "Utilities handle authentication token management across test runs",
+    "TypeScript compiles with zero errors"
+  ],
+  "deliverables": [
+    "src/tests/rbac/rbacTestUtils.ts",
+    "src/tests/rbac/pageObjects/*.ts",
+    "src/tests/rbac/fixtures/testUsers.ts"
+  ],
+  "bounded_context": "clinical-workstation",
+  "module": "@app/clinical",
+  "vertical_slice": "rbac-integration-tests",
+  "contracts": [],
+  "related_adrs": []
+}

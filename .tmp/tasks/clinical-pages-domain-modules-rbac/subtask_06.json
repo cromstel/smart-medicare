@@ -1,0 +1,66 @@
+{
+  "id": "clinical-pages-domain-modules-rbac-06",
+  "seq": "06",
+  "title": "Create LabResultsPage.tsx and LabOrdersPage.tsx with routing and navigation",
+  "status": "pending",
+  "depends_on": ["05"],
+  "parallel": true,
+  "suggested_agent": "CoderAgent",
+  "context_files": [
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\frontend-patterns\\SKILL.md",
+      "lines": "1-150",
+      "reason": "React component patterns, data fetching, tables, forms"
+    },
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\coding-standards\\SKILL.md",
+      "lines": "1-80",
+      "reason": "TypeScript naming, immutability, error handling"
+    }
+  ],
+  "reference_files": [
+    "C:\\projects\\smart-health-management\\src\\pages\\PatientsPage.tsx",
+    "C:\\projects\\smart-health-management\\src\\services\\api.ts",
+    "C:\\projects\\smart-health-management\\src\\App.tsx",
+    "C:\\projects\\smart-health-management\\src\\components\\layout\\AppSidebar.tsx",
+    "C:\\projects\\smart-health-management\\server\\src\\routes\\lab.routes.ts"
+  ],
+  "acceptance_criteria": [
+    "LabResultsPage.tsx created at src/pages/LabResultsPage.tsx",
+    "LabOrdersPage.tsx created at src/pages/LabOrdersPage.tsx",
+    "Routes /lab-results and /lab-orders added to App.tsx under ClinicalRoute",
+    "Navigation items added to AppSidebar.tsx with FlaskConical icon",
+    "moduleForPath('/lab-results') returns 'lab_results', '/lab-orders' returns 'lab_orders'",
+    "Pages fetch data via api.getLabResults/api.getLabOrders (to be added to api.ts)",
+    "Pages support create, read, update, delete with permission checks",
+    "Pages check hasPermission('lab_results:view/add/edit/delete') and 'lab_orders:*'",
+    "Pages follow dark theme with navy/sea-blue design tokens only",
+    "No gradients used - flat colors from design tokens",
+    "TypeScript compiles with zero errors"
+  ],
+  "deliverables": [
+    "src/pages/LabResultsPage.tsx",
+    "src/pages/LabOrdersPage.tsx",
+    "Updated src/services/api.ts with lab endpoints",
+    "Updated src/App.tsx with lab routes",
+    "Updated src/components/layout/AppSidebar.tsx with lab nav items"
+  ],
+  "bounded_context": "clinical-workstation",
+  "module": "@app/lab",
+  "vertical_slice": "lab-results-module",
+  "contracts": [
+    {
+      "type": "api",
+      "name": "LabResultsAPI",
+      "path": "server/src/routes/lab.routes.ts",
+      "status": "implemented"
+    },
+    {
+      "type": "api",
+      "name": "LabOrdersAPI",
+      "path": "server/src/routes/lab.routes.ts",
+      "status": "implemented"
+    }
+  ],
+  "related_adrs": []
+}

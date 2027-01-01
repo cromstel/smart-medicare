@@ -1,0 +1,112 @@
+{
+  "id": "clinical-pages-domain-modules-rbac",
+  "name": "Clinical Pages, Domain Modules & RBAC Integration",
+  "status": "active",
+  "objective": "Implement 3 missing clinical pages (Vitals, Clinical Notes, Emergency), 3 missing domain modules (Lab Results, Radiology, Insurance), and RBAC integration tests across 13 roles with hospital-scoped isolation",
+  "context_files": [
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\coding-standards\\SKILL.md",
+      "lines": "1-100",
+      "reason": "Baseline coding conventions for naming, readability, immutability"
+    },
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\frontend-patterns\\SKILL.md",
+      "lines": "1-200",
+      "reason": "React component patterns, state management, performance optimization"
+    },
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\backend-patterns\\SKILL.md",
+      "lines": "1-150",
+      "reason": "API design, repository/service layers, database optimization"
+    },
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\security-review\\SKILL.md",
+      "lines": "1-100",
+      "reason": "Input validation, SQL injection prevention, authentication patterns"
+    },
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\tdd-workflow\\SKILL.md",
+      "lines": "1-150",
+      "reason": "Test-driven development with 80%+ coverage requirement"
+    },
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\api-design\\SKILL.md",
+      "lines": "1-150",
+      "reason": "REST API design patterns, pagination, filtering, error responses"
+    },
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\e2e-testing\\SKILL.md",
+      "lines": "1-150",
+      "reason": "Playwright E2E testing patterns, Page Object Model"
+    }
+  ],
+  "reference_files": [
+    "C:\\projects\\smart-health-management\\src\\App.tsx",
+    "C:\\projects\\smart-health-management\\src\\components\\layout\\AppSidebar.tsx",
+    "C:\\projects\\smart-health-management\\src\\pages\\PatientsPage.tsx",
+    "C:\\projects\\smart-health-management\\src\\components\\emergency\\EmergencyModeModule.tsx",
+    "C:\\projects\\smart-health-management\\src\\components\\vitals\\PatientVitalsModule.tsx",
+    "C:\\projects\\smart-health-management\\src\\services\\api.ts",
+    "C:\\projects\\smart-health-management\\src\\services\\vitalsService.ts",
+    "C:\\projects\\smart-health-management\\src\\types\\vitals.ts",
+    "C:\\projects\\smart-health-management\\server\\src\\routes\\vitals.routes.ts",
+    "C:\\projects\\smart-health-management\\server\\src\\routes\\clinicalNotes.routes.ts",
+    "C:\\projects\\smart-health-management\\server\\src\\routes\\emergency.routes.ts",
+    "C:\\projects\\smart-health-management\\server\\src\\database\\schema.sql",
+    "C:\\projects\\smart-health-management\\server\\src\\database\\seed.sql"
+  ],
+  "exit_criteria": [
+    "All 3 clinical pages (Vitals, Clinical Notes, Emergency) accessible via routes and navigation",
+    "All 3 domain modules (Lab Results, Radiology, Insurance) have backend tables, routes, and frontend pages",
+    "RBAC integration tests pass for all 13 roles with hospital-scoped isolation",
+    "Module permission mappings verified: AppSidebar moduleForPath matches backend requirePermission",
+    "Zero TypeScript errors (npm run type-check passes)",
+    "All tests pass (192 frontend + 192 server tests)",
+    "Documentation updated in CHANGELOG.md and local docs"
+  ],
+  "subtask_count": 18,
+  "completed_count": 0,
+  "created_at": "2026-11-22T00:00:00Z",
+  "bounded_context": "clinical-workstation",
+  "module": "@app/clinical",
+  "vertical_slice": "clinical-pages-rbac",
+  "contracts": [
+    {
+      "type": "api",
+      "name": "VitalsAPI",
+      "path": "src/services/vitalsService.ts",
+      "status": "defined",
+      "description": "GET/POST/PUT/DELETE /api/vitals endpoints"
+    },
+    {
+      "type": "api",
+      "name": "ClinicalNotesAPI",
+      "path": "server/src/routes/clinicalNotes.routes.ts",
+      "status": "defined",
+      "description": "GET/POST/PUT/DELETE /api/clinical-notes endpoints"
+    },
+    {
+      "type": "api",
+      "name": "EmergencyAPI",
+      "path": "server/src/routes/emergency.routes.ts",
+      "status": "defined",
+      "description": "GET/POST/PATCH /api/emergency/* endpoints"
+    }
+  ],
+  "related_adrs": [],
+  "rice_score": {
+    "reach": 1000,
+    "impact": 4,
+    "confidence": 85,
+    "effort": 5,
+    "score": 6800
+  },
+  "wsjf_score": {
+    "business_value": 9,
+    "time_criticality": 8,
+    "risk_reduction": 7,
+    "job_size": 8,
+    "score": 3
+  },
+  "release_slice": "v1.2.0"
+}

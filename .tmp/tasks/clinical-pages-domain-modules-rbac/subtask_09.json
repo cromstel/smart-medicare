@@ -1,0 +1,66 @@
+{
+  "id": "clinical-pages-domain-modules-rbac-09",
+  "seq": "09",
+  "title": "Create RadiologyPage.tsx and RadiologyOrdersPage.tsx with routing and navigation",
+  "status": "pending",
+  "depends_on": ["08"],
+  "parallel": true,
+  "suggested_agent": "CoderAgent",
+  "context_files": [
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\frontend-patterns\\SKILL.md",
+      "lines": "1-150",
+      "reason": "React component patterns, data fetching, tables, forms"
+    },
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\coding-standards\\SKILL.md",
+      "lines": "1-80",
+      "reason": "TypeScript naming, immutability, error handling"
+    }
+  ],
+  "reference_files": [
+    "C:\\projects\\smart-health-management\\src\\pages\\PatientsPage.tsx",
+    "C:\\projects\\smart-health-management\\src\\services\\api.ts",
+    "C:\\projects\\smart-health-management\\src\\App.tsx",
+    "C:\\projects\\smart-health-management\\src\\components\\layout\\AppSidebar.tsx",
+    "C:\\projects\\smart-health-management\\server\\src\\routes\\radiology.routes.ts"
+  ],
+  "acceptance_criteria": [
+    "RadiologyPage.tsx created at src/pages/RadiologyPage.tsx",
+    "RadiologyOrdersPage.tsx created at src/pages/RadiologyOrdersPage.tsx",
+    "Routes /radiology and /radiology-orders added to App.tsx under ClinicalRoute",
+    "Navigation items added to AppSidebar.tsx with Scan icon",
+    "moduleForPath('/radiology') returns 'radiology', '/radiology-orders' returns 'radiology_orders'",
+    "Pages fetch data via api.getRadiology/api.getRadiologyOrders (to be added to api.ts)",
+    "Pages support create, read, update, delete with permission checks",
+    "Pages check hasPermission('radiology:view/add/edit/delete') and 'radiology_orders:*'",
+    "Pages follow dark theme with navy/sea-blue design tokens only",
+    "No gradients used - flat colors from design tokens",
+    "TypeScript compiles with zero errors"
+  ],
+  "deliverables": [
+    "src/pages/RadiologyPage.tsx",
+    "src/pages/RadiologyOrdersPage.tsx",
+    "Updated src/services/api.ts with radiology endpoints",
+    "Updated src/App.tsx with radiology routes",
+    "Updated src/components/layout/AppSidebar.tsx with radiology nav items"
+  ],
+  "bounded_context": "clinical-workstation",
+  "module": "@app/radiology",
+  "vertical_slice": "radiology-module",
+  "contracts": [
+    {
+      "type": "api",
+      "name": "RadiologyAPI",
+      "path": "server/src/routes/radiology.routes.ts",
+      "status": "implemented"
+    },
+    {
+      "type": "api",
+      "name": "RadiologyOrdersAPI",
+      "path": "server/src/routes/radiology.routes.ts",
+      "status": "implemented"
+    }
+  ],
+  "related_adrs": []
+}

@@ -1,0 +1,41 @@
+{
+  "id": "19",
+  "title": "RBAC Integration Tests - Hospital-Scoped Isolation",
+  "description": "Create integration tests verifying hospital-scoped data isolation: users from Hospital A cannot access Hospital B data across all hospital-scoped modules.",
+  "type": "test",
+  "parallel": true,
+  "depends_on": ["15", "16"],
+  "context_files": [
+    "C:/Users/Cardif Nordic/.config/opencode/smart-ecc/skills/coding-standards/SKILL.md",
+    "C:/Users/Cardif Nordic/.config/opencode/smart-ecc/skills/tdd-workflow/SKILL.md",
+    "C:/Users/Cardif Nordic/.config/opencode/smart-ecc/skills/e2e-testing/SKILL.md",
+    "C:/Users/Cardif Nordic/.config/opencode/smart-ecc/skills/security-review/SKILL.md"
+  ],
+  "reference_files": [
+    "C:/projects/smart-health-management/server/src/middleware/auth.ts",
+    "C:/projects/smart-health-management/server/src/database/seed.sql",
+    "C:/projects/smart-health-management/server/src/routes/patient.routes.ts",
+    "C:/projects/smart-health-management/e2e/rbac-clinical-access.spec.ts"
+  ],
+  "deliverables": [
+    "C:/projects/smart-health-management/e2e/rbac-hospital-isolation.spec.ts"
+  ],
+  "acceptance_criteria": [
+    "Create two hospitals (Hospital A, Hospital B) with users in each",
+    "Test patients module: Hospital A user cannot list/access Hospital B patients",
+    "Test staff module: Hospital A user cannot list/access Hospital B staff",
+    "Test appointments module: Hospital A user cannot list/access Hospital B appointments",
+    "Test pharmacy module: Hospital A user cannot list/access Hospital B inventory",
+    "Test purchaseOrder module: Hospital A user cannot list/access Hospital B orders",
+    "Test clinicalNotes module: Hospital A user cannot access Hospital B notes",
+    "Test medicationAdministrations module: Hospital A user cannot access Hospital B MAR",
+    "Test vitals module: Hospital A user cannot access Hospital B vitals",
+    "Test prescriptions module: Hospital A user cannot access Hospital B prescriptions",
+    "Test dispensingEvents module: Hospital A user cannot access Hospital B dispensing",
+    "Test documents module: Hospital A user cannot access Hospital B documents",
+    "Test emergency module: Hospital A user cannot access Hospital B ER board",
+    "Super admin (platformWide) CAN access all hospitals",
+    "Each test expects 403 'Hospital mismatch' or 403 'Missing hospital context'",
+    "TypeScript compiles without errors"
+  ]
+}

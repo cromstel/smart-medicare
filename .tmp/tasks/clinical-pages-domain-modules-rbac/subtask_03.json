@@ -1,0 +1,58 @@
+{
+  "id": "clinical-pages-domain-modules-rbac-03",
+  "seq": "03",
+  "title": "Create EmergencyPage.tsx with routing and navigation integration",
+  "status": "pending",
+  "depends_on": [],
+  "parallel": true,
+  "suggested_agent": "CoderAgent",
+  "context_files": [
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\frontend-patterns\\SKILL.md",
+      "lines": "1-100",
+      "reason": "React component patterns, real-time updates, performance"
+    },
+    {
+      "path": "C:\\Users\\Cardif Nordic\\.config\\opencode\\smart-ecc\\skills\\coding-standards\\SKILL.md",
+      "lines": "1-80",
+      "reason": "TypeScript naming, immutability, error handling"
+    }
+  ],
+  "reference_files": [
+    "C:\\projects\\smart-health-management\\src\\components\\emergency\\EmergencyModeModule.tsx",
+    "C:\\projects\\smart-health-management\\src\\components\\emergency\\triage.ts",
+    "C:\\projects\\smart-health-management\\src\\services\\api.ts",
+    "C:\\projects\\smart-health-management\\server\\src\\routes\\emergency.routes.ts",
+    "C:\\projects\\smart-health-management\\src\\App.tsx",
+    "C:\\projects\\smart-health-management\\src\\components\\layout\\AppSidebar.tsx"
+  ],
+  "acceptance_criteria": [
+    "EmergencyPage.tsx created at src/pages/EmergencyPage.tsx",
+    "Route /emergency added to App.tsx under ClinicalRoute",
+    "Navigation item added to AppSidebar.tsx menuItems with Activity icon",
+    "moduleForPath('/emergency') returns 'emergency' (already exists)",
+    "Page uses EmergencyModeModule component for triage board",
+    "Page checks hasPermission('emergency:view') and hasPermission('emergency:add/edit')",
+    "Page implements real-time board updates via API polling or SSE",
+    "Page follows dark theme with navy/sea-blue design tokens only",
+    "No gradients used - flat colors from design tokens",
+    "TypeScript compiles with zero errors"
+  ],
+  "deliverables": [
+    "src/pages/EmergencyPage.tsx",
+    "Updated src/App.tsx with /emergency route",
+    "Updated src/components/layout/AppSidebar.tsx with Emergency nav item"
+  ],
+  "bounded_context": "clinical-workstation",
+  "module": "@app/clinical",
+  "vertical_slice": "emergency-page",
+  "contracts": [
+    {
+      "type": "api",
+      "name": "EmergencyAPI",
+      "path": "server/src/routes/emergency.routes.ts",
+      "status": "implemented"
+    }
+  ],
+  "related_adrs": []
+}
