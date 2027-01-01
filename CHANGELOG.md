@@ -1,6 +1,8 @@
-﻿2027-01-01 - Dependency security remediation: server audit 9 → 0
-- Server dependency advisories resolved (axios, minimatch, mysql2, unzipper, vite, semver). `npm audit` now reports 0 vulnerabilities in both the root and server trees.
-- No source change, no schema change, no credential impact; the dependency versions move within their declared ranges and the server build and lint gates pass.
+﻿2027-01-01 - Dependency security remediation: root audit 11 → 0, server audit 9 → 0
+- Root: vite (critical RCE), cross-spawn (critical command injection), dompurify/es-toolkit/react-router/ws (high), minimatch/postcss-selector-parser/semver (moderate).
+- Server: mysql2 and unzipper (high SQL injection / Zip Slip), vite (critical), axios/minimatch/semver (moderate).
+- `npm audit` now reports 0 vulnerabilities in both the root and server trees.
+- No source change, no schema change, no credential impact; dependency versions move within declared ranges; overrides added for transitive deps (cross-spawn, dompurify, es-toolkit, semver, ws, unzipper). Build, lint, and type-check gates pass; server test failures are pre-existing environment/DB issues unrelated to dependencies.
 
 2026-11-08 - Theme contrast audit: replace hardcoded text-white/text-black with semantic -foreground tokens on dynamic status backgrounds (CriticalVitalsAlertWidget, CriticalHealthAlertsSection, VideoConsultationModal triage badges, ShiftSchedulerModule, InventoryForecastingModule). All verification gates pass.
 
