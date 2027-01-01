@@ -25,7 +25,7 @@
   "dependencies": {
     "@simplewebauthn/server": "^14.0.1",
     "@types/node-cron": "^3.0.11",
-    "axios": "^1.21.0",
+    "axios": "^1.21.2",
     "bcryptjs": "^3.0.3",
     "check-disk-space": "^3.4.0",
     "cookie-parser": "^1.4.7",
@@ -43,7 +43,7 @@
     "jsonwebtoken": "^9.0.3",
     "morgan": "^1.12.1",
     "multer": "^2.5.0",
-    "mysql2": "^3.24.4",
+    "mysql2": "^3.27.0",
     "node-cron": "^4.6.0",
     "nodemailer": "^10.3.1",
     "pdfkit": "^0.20.2",
@@ -71,12 +71,14 @@
     "exceljs": {
       "uuid": "^11.1.1"
     },
-    "minimatch": "^11.0.4",
-    "mysql2": "^3.24.4",
+    "minimatch": "^11.0.25",
+    "mysql2": "^3.27.0",
     "body-parser": "^2.4.0",
     "qs": "^6.17.1",
     "follow-redirects": "^1.16.2",
-    "vite": "^8.3.5",
+    "vite": "^8.4.6",
+    "unzipper": "^0.12.5",
+    "semver": "^7.8.6",
     "ip-address": "^10.7.6"
   },
   "allowScripts": {
