@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '@/services/api';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAudit } from '@/contexts/AuditContext';
@@ -7,14 +7,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 import {
   Dialog,
   DialogContent,
@@ -25,9 +17,8 @@ import {
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Search, RefreshCw, AlertTriangle, Bed, UserPlus, Stethoscope, X, Heart, Activity, Zap } from 'lucide-react';
+import { RefreshCw, AlertTriangle, Bed, UserPlus, Heart, Activity, Zap } from 'lucide-react';
 import { toast } from 'sonner';
-import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { format } from 'date-fns';
 
 interface Admission {
@@ -332,10 +323,10 @@ const BedDialog = ({
 };
 
 export default function EmergencyPage() {
-  const { hasPermission, user } = useAuth();
+  const { hasPermission } = useAuth();
   const { logAction } = useAudit();
 
-  const [activeTab, setActiveTab] = useState<'triage' | 'beds'>('triage');
+  const [_activeTab, setActiveTab] = useState<string>('triage');
   const [admissions, setAdmissions] = useState<Admission[]>([]);
   const [beds, setBeds] = useState<Bed[]>([]);
   const [patients, setPatients] = useState<Patient[]>([]);
@@ -347,10 +338,10 @@ export default function EmergencyPage() {
   const [codeBlueOpen, setCodeBlueOpen] = useState(false);
   const [codeBlueData, setCodeBlueData] = useState({ patientId: '', note: '' });
 
-  const canView = hasPermission('emergency', 'view');
-  const canAdd = hasPermission('emergency', 'add');
-  const canEdit = hasPermission('emergency', 'edit');
-  const canDelete = hasPermission('emergency', 'delete');
+  const canView = hasPermission('emergency:view');
+  const canAdd = hasPermission('emergency:add');
+  const canEdit = hasPermission('emergency:edit');
+  const canDelete = hasPermission('emergency:delete');
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -386,7 +377,7 @@ export default function EmergencyPage() {
     try {
       await api.post('/api/emergency/admissions', data);
       toast.success('Patient admitted successfully');
-      logAction('CREATE', 'emergency', data.patientId, 'Patient admitted to ER');
+      logAction('CREATE', 'emergency', { recordId: data.patientId, newValue: 'Patient admitted to ER' });
       setAdmitOpen(false);
       fetchData();
     } catch (err: any) {
@@ -402,7 +393,7 @@ export default function EmergencyPage() {
     try {
       await api.patch(`/api/emergency/beds/${editingBed.id}`, data);
       toast.success('Bay updated successfully');
-      logAction('UPDATE', 'emergency', editingBed.id, 'ER bay updated');
+      logAction('UPDATE', 'emergency', { recordId: editingBed.id, newValue: 'ER bay updated' });
       setBedEditOpen(false);
       fetchData();
     } catch (err: any) {
@@ -415,9 +406,9 @@ export default function EmergencyPage() {
   const handleDischarge = async (admissionId: string) => {
     if (!confirm('Discharge this patient? The bay will be set to cleaning.')) return;
     try {
-      await api.post(`/api/emergency/admissions/${admissionId}/discharge`);
+      await api.post(`/api/emergency/admissions/${admissionId}/discharge`, {});
       toast.success('Patient discharged');
-      logAction('UPDATE', 'emergency', admissionId, 'Patient discharged from ER');
+      logAction('UPDATE', 'emergency', { recordId: admissionId, newValue: 'Patient discharged from ER' });
       fetchData();
     } catch (err: any) {
       toast.error(err.response?.data?.error || 'Failed to discharge patient');
@@ -430,7 +421,7 @@ export default function EmergencyPage() {
     try {
       await api.post('/api/emergency/code-blue', codeBlueData);
       toast.success('Code Blue broadcast sent');
-      logAction('DELETE', 'emergency', codeBlueData.patientId, 'Code Blue broadcast');
+      logAction('DELETE', 'emergency', { recordId: codeBlueData.patientId, newValue: 'Code Blue broadcast' });
       setCodeBlueOpen(false);
       setCodeBlueData({ patientId: '', note: '' });
     } catch (err: any) {

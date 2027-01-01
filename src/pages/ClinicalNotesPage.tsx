@@ -244,7 +244,6 @@ export default function ClinicalNotesPage() {
   const { logAction } = useAudit();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // @ts-expect-error - bypass type checking for API calls
   const apiAny = api as any;
 
   const [searchTerm, setSearchTerm] = useState(searchParams.get('search') || '');
@@ -277,7 +276,7 @@ export default function ClinicalNotesPage() {
     } catch (err) {
       console.error('Failed to fetch patients:', err);
     }
-  }, []);
+  }, [apiAny]);
 
   const fetchNotes = useCallback(async () => {
     setLoading(true);
@@ -295,7 +294,7 @@ export default function ClinicalNotesPage() {
     } finally {
       setLoading(false);
     }
-  }, [searchTerm, authorFilter]);
+  }, [apiAny, searchTerm, authorFilter]);
 
   useEffect(() => {
     fetchPatients();
@@ -310,7 +309,7 @@ export default function ClinicalNotesPage() {
     try {
       await apiAny.post('/api/clinical-notes', data);
       toast.success('Clinical note created successfully');
-      logAction('CREATE', 'clinical_notes', data.patientId, 'Clinical note created');
+      logAction('CREATE', 'clinical_notes', { recordId: data.patientId, newValue: 'Clinical note created' });
       setDialogOpen(false);
       fetchNotes();
     } catch (err: any) {
@@ -325,7 +324,7 @@ export default function ClinicalNotesPage() {
     try {
       await apiAny.put(`/api/clinical-notes/${editingNote?.id}`, data);
       toast.success('Clinical note updated successfully');
-      logAction('UPDATE', 'clinical_notes', editingNote?.id, 'Clinical note updated');
+      logAction('UPDATE', 'clinical_notes', { recordId: editingNote?.id, newValue: 'Clinical note updated' });
       setEditDialogOpen(false);
       fetchNotes();
     } catch (err: any) {
@@ -340,7 +339,7 @@ export default function ClinicalNotesPage() {
     try {
       await apiAny.delete(`/api/clinical-notes/${noteToDelete}`);
       toast.success('Clinical note deleted successfully');
-      logAction('DELETE', 'clinical_notes', noteToDelete, 'Clinical note deleted');
+      logAction('DELETE', 'clinical_notes', { recordId: noteToDelete, newValue: 'Clinical note deleted' });
       setDeleteDialogOpen(false);
       fetchNotes();
     } catch (err: any) {

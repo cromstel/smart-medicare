@@ -25,9 +25,8 @@ import {
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Plus, Search, RefreshCw, Pill, CheckCircle, Clock, AlertTriangle, X, UserPlus } from 'lucide-react';
+import { Plus, RefreshCw, Pill, CheckCircle, Clock, AlertTriangle, X, Calendar } from 'lucide-react';
 import { toast } from 'sonner';
-import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { format } from 'date-fns';
 
 interface MedicationAdministration {
@@ -322,13 +321,13 @@ const SignOffDialog = ({
 };
 
 export default function MedicationAdministrationPage() {
-  const { hasPermission, user } = useAuth();
+  const { hasPermission } = useAuth();
   const { logAction } = useAudit();
 
-  const [activeTab, setActiveTab] = useState<'all' | 'pending' | 'overdue' | 'today'>('today');
+  const [_activeTab, setActiveTab] = useState<string>('today');
   const [statusFilter, setStatusFilter] = useState('');
   const [dateFilter, setDateFilter] = useState(format(new Date(), 'yyyy-MM-dd'));
-  const [staffFilter, setStaffFilter] = useState('');
+  const [staffFilter] = useState('');
 
   const [patients, setPatients] = useState<Patient[]>([]);
   const [medicines, setMedicines] = useState<Medicine[]>([]);
@@ -344,10 +343,10 @@ export default function MedicationAdministrationPage() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [adminToDelete, setAdminToDelete] = useState<string | null>(null);
 
-  const canView = hasPermission('pharmacy', 'view');
-  const canAdd = hasPermission('pharmacy', 'add');
-  const canEdit = hasPermission('pharmacy', 'edit');
-  const canDelete = hasPermission('pharmacy', 'delete');
+  const canView = hasPermission('pharmacy:view');
+  const canAdd = hasPermission('pharmacy:add');
+  const canEdit = hasPermission('pharmacy:edit');
+  const canDelete = hasPermission('pharmacy:delete');
 
   const fetchReferenceData = useCallback(async () => {
     try {
@@ -406,7 +405,7 @@ export default function MedicationAdministrationPage() {
     try {
       await api.post('/api/medication-administrations', data);
       toast.success('Medication order created successfully');
-      logAction('CREATE', 'medication_administrations', data.patientId, 'Medication order created');
+      logAction('CREATE', 'medication_administrations', { recordId: data.patientId, newValue: 'Medication order created' });
       setDialogOpen(false);
       fetchAdministrations();
     } catch (err: any) {
@@ -421,7 +420,7 @@ export default function MedicationAdministrationPage() {
     try {
       await api.patch(`/api/medication-administrations/${editingAdmin?.id}`, data);
       toast.success('Medication order updated successfully');
-      logAction('UPDATE', 'medication_administrations', editingAdmin?.id, 'Medication order updated');
+      logAction('UPDATE', 'medication_administrations', { recordId: editingAdmin?.id, newValue: 'Medication order updated' });
       setEditDialogOpen(false);
       fetchAdministrations();
     } catch (err: any) {
@@ -437,7 +436,7 @@ export default function MedicationAdministrationPage() {
     try {
       await api.patch(`/api/medication-administrations/${signOffAdmin.id}/sign-off`, data);
       toast.success('Medication administered and signed off');
-      logAction('UPDATE', 'medication_administrations', signOffAdmin.id, 'Medication signed off');
+      logAction('UPDATE', 'medication_administrations', { recordId: signOffAdmin.id, newValue: 'Medication signed off' });
       setSignOffOpen(false);
       fetchAdministrations();
     } catch (err: any) {
@@ -452,7 +451,7 @@ export default function MedicationAdministrationPage() {
     try {
       await api.delete(`/api/medication-administrations/${adminToDelete}`);
       toast.success('Medication order deleted');
-      logAction('DELETE', 'medication_administrations', adminToDelete, 'Medication order deleted');
+      logAction('DELETE', 'medication_administrations', { recordId: adminToDelete, newValue: 'Medication order deleted' });
       setDeleteDialogOpen(false);
       fetchAdministrations();
     } catch (err: any) {
@@ -577,7 +576,7 @@ export default function MedicationAdministrationPage() {
                   <Input
                     placeholder="Search..."
                     value={''}
-                    onChange={(e) => {}}
+                    onChange={(_e) => {}}
                     className="w-64"
                   />
                   <Select value={statusFilter} onValueChange={setStatusFilter}>

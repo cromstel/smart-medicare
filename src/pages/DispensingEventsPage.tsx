@@ -1,12 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { api } from '@/services/api';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useAudit } from '@/contexts/AuditContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import {
   Table,
   TableBody,
@@ -15,13 +13,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Search, RefreshCw, Download, Pill, Package, MoreHorizontal, Filter } from 'lucide-react';
+import { RefreshCw, Download, Package } from 'lucide-react';
 import { toast } from 'sonner';
 import { exportToCSV } from '@/utils/csv';
-import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { format } from 'date-fns';
 
 interface DispensingEvent {
@@ -50,8 +45,7 @@ interface Medicine {
 }
 
 export default function DispensingEventsPage() {
-  const { hasPermission, user } = useAuth();
-  const { logAction } = useAudit();
+  const { hasPermission } = useAuth();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [patientFilter, setPatientFilter] = useState('');
@@ -64,7 +58,7 @@ export default function DispensingEventsPage() {
   const [events, setEvents] = useState<DispensingEvent[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const canView = hasPermission('pharmacy', 'view');
+  const canView = hasPermission('pharmacy:view');
 
   const fetchReferenceData = useCallback(async () => {
     try {
@@ -116,10 +110,10 @@ export default function DispensingEventsPage() {
   }, [fetchEvents]);
 
   const handleExport = () => {
-    exportToCSV(events.map(e => ({
+    exportToCSV('dispensing-events-export', events.map(e => ({
       ...e,
       dispensedAt: format(new Date(e.dispensedAt), 'yyyy-MM-dd HH:mm'),
-    })), 'dispensing-events-export');
+    })));
   };
 
   if (!canView) {

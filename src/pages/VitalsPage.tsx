@@ -26,7 +26,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Plus, Download, MoreHorizontal, Heart, RefreshCw, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { Plus, Download, MoreHorizontal, Heart, RefreshCw, AlertTriangle, ShieldCheck, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { exportToCSV } from '@/utils/csv';
 import { format } from 'date-fns';
@@ -287,7 +287,7 @@ const VitalsForm = ({
 };
 
 export default function VitalsPage() {
-  const { hasPermission, user } = useAuth();
+  const { hasPermission } = useAuth();
   const { logAction } = useAudit();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -315,10 +315,10 @@ export default function VitalsPage() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [vitalToDelete, setVitalToDelete] = useState<string | null>(null);
 
-  const canView = hasPermission('patients', 'view');
-  const canAdd = hasPermission('patients', 'add');
-  const canEdit = hasPermission('patients', 'edit');
-  const canDelete = hasPermission('patients', 'delete');
+  const canView = hasPermission('patients:view');
+  const canAdd = hasPermission('patients:add');
+  const canEdit = hasPermission('patients:edit');
+  const canDelete = hasPermission('patients:delete');
 
   const fetchPatients = useCallback(async () => {
     try {
@@ -386,7 +386,7 @@ export default function VitalsPage() {
     try {
       await api.post('/api/vitals', data);
       toast.success('Vitals recorded successfully');
-      logAction('CREATE', 'vitals', data.patientId, 'Vitals recorded');
+      logAction('CREATE', 'vitals', { recordId: data.patientId, newValue: 'Vitals recorded' });
       setDialogOpen(false);
       if (activeTab === 'list') fetchVitals();
       else if (activeTab === 'summary') fetchSummary();
@@ -402,7 +402,7 @@ export default function VitalsPage() {
     try {
       await api.put(`/api/vitals/${editingVital?.id}`, data);
       toast.success('Vitals updated successfully');
-      logAction('UPDATE', 'vitals', editingVital?.id, 'Vitals updated');
+      logAction('UPDATE', 'vitals', { recordId: editingVital?.id, newValue: 'Vitals updated' });
       setEditDialogOpen(false);
       if (activeTab === 'list') fetchVitals();
       else if (activeTab === 'summary') fetchSummary();
@@ -418,7 +418,7 @@ export default function VitalsPage() {
     try {
       await api.delete(`/api/vitals/${vitalToDelete}`);
       toast.success('Vitals deleted successfully');
-      logAction('DELETE', 'vitals', vitalToDelete, 'Vitals deleted');
+      logAction('DELETE', 'vitals', { recordId: vitalToDelete, newValue: 'Vitals deleted' });
       setDeleteDialogOpen(false);
       if (activeTab === 'list') fetchVitals();
       else if (activeTab === 'summary') fetchSummary();
@@ -428,7 +428,7 @@ export default function VitalsPage() {
   };
 
   const handleExport = () => {
-    exportToCSV(vitals, 'vitals-export');
+    exportToCSV('vitals-export', vitals);
   };
 
   if (!canView) {
@@ -482,7 +482,7 @@ export default function VitalsPage() {
             key={tab.id}
             variant={activeTab === tab.id ? 'default' : 'ghost'}
             onClick={() => {
-              setActiveTab(tab.id);
+              setActiveTab(tab.id as 'list' | 'summary' | 'alerts');
               setSearchParams(prev => {
                 const next = new URLSearchParams(prev);
                 next.set('tab', tab.id);
