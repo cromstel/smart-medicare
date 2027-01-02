@@ -777,10 +777,10 @@ export default function PatientsPage() {
                         Generating QR...
                       </div>
                     )}
-                    <p className="text-[10px] text-muted-foreground mt-2 max-w-[160px]">
+                    <p className="text-[10px] text-muted-foreground mt-2 max-w-40">
                       Scan with tablet or mobile to instantly pull up this patient's digital file.
                     </p>
-                    <div className="flex gap-1.5 mt-3 w-full max-w-[180px]">
+                    <div className="flex gap-1.5 mt-3 w-full max-w-45">
                       <Button
                         variant="outline"
                         size="sm"
