@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useHasPermission } from '@/contexts/AuthContext';
+import { apiRequest } from '@/services/shmsApiClient';
+import { Button } from '@/components/ui/button';
 
 interface VitalsData {
   vitals: any;
@@ -14,14 +16,9 @@ const VitalsPage: React.FC = () => {
   useEffect(() => {
     const fetchVitals = async () => {
       try {
-        const response = await fetch('/api/vitals');
-        if (response.ok) {
-            const data = await response.json();
-            setVitals(data);
-            setError(null);
-        } else {
-            setError('Failed to fetch vitals data');
-        }
+        const response = await apiRequest<VitalsData>('/vitals');
+        setVitals(response);
+        setError(null);
       } catch (err) {
         setError('Error fetching vitals data');
         console.error('Error fetching vitals data:', err);
@@ -33,7 +30,7 @@ const VitalsPage: React.FC = () => {
   }, []);
 
   if (!hasPermission('vitals:view')) {
-    return <div>Access denied</div>;
+    return <div className="p-6">Access denied</div>;
   }
 
   if (loading) {
@@ -61,12 +58,12 @@ const VitalsPage: React.FC = () => {
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-navy-800">Patient Vitals</h1>
         {hasPermission('vitals:update') && (
-          <button
+          <Button
             onClick={() => setVitals({ vitals: { ...vitals, updated: true } })}
             className="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded"
           >
             Update Vitals
-          </button>
+          </Button>
         )}
       </div>
 

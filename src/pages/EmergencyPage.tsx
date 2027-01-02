@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useHasPermission } from '@/contexts/AuthContext';
+import { apiRequest } from '@/services/shmsApiClient';
+import { Button } from '@/components/ui/button';
 
 interface EmergencyModeData {
   data: any;
@@ -14,14 +16,9 @@ const EmergencyPage: React.FC = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const response = await fetch('/api/emergency-mode');
-        if (response.ok) {
-            const data = await response.json();
-            setData(data);
-            setError(null);
-        } else {
-            setError('Failed to fetch emergency mode data');
-        }
+        const response = await apiRequest<EmergencyModeData>('/emergency-mode');
+        setData(response);
+        setError(null);
       } catch (err) {
         setError('Error fetching emergency mode data');
         console.error('Error fetching emergency mode data:', err);
@@ -33,7 +30,7 @@ const EmergencyPage: React.FC = () => {
   }, []);
 
   if (!hasPermission('emergency:view')) {
-    return <div>Access denied</div>;
+    return <div className="p-6">Access denied</div>;
   }
 
   if (loading) {
@@ -61,12 +58,12 @@ const EmergencyPage: React.FC = () => {
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-navy-800">Emergency Mode</h1>
         {hasPermission('emergency:modify') && (
-          <button
+          <Button
             onClick={() => setData({ data: { ...data, isActive: true } })}
             className="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded"
           >
             Activate Emergency Mode
-          </button>
+          </Button>
         )}
       </div>
 

@@ -29,7 +29,6 @@ export default defineConfig({
     include: ['src/tests/**/*.test.tsx', 'src/tests/**/*.test.ts', 'src/components/ui/**/*.test.tsx', 'src/pages/**/*.test.tsx', 'src/components/layout/**/*.test.tsx', 'src/services/**/*.test.ts'],
     exclude: [
       'server/**',
-      'src/tests/pages/PharmacyPage.test.tsx',
     ],
     coverage: {
       provider: 'v8',

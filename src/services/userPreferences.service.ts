@@ -1,5 +1,5 @@
 import { getCookieToken } from "@/contexts/AuthContext";
-import { API_ORIGIN } from "@/config/api";
+import { API_BASE_URL } from "@/config/api";
 
 export interface UserPreferencePayload {
   category: string;
@@ -27,7 +27,7 @@ export const getUserPreferences = async (): Promise<Record<string, Record<string
   const token = getCookieToken();
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(`${API_ORIGIN}/user-preferences`, {
+  const res = await fetch(`${API_BASE_URL}/user-preferences`, {
     method: 'GET',
     headers,
     credentials: 'include',
@@ -40,7 +40,7 @@ export const saveUserPreference = async (payload: UserPreferencePayload): Promis
   const token = getCookieToken();
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(`${API_ORIGIN}/user-preferences`, {
+  const res = await fetch(`${API_BASE_URL}/user-preferences`, {
     method: 'PUT',
     headers,
     credentials: 'include',
@@ -54,7 +54,7 @@ export const deleteUserPreference = async (category: string, key: string): Promi
   const token = getCookieToken();
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(`${API_ORIGIN}/user-preferences/${encodeURIComponent(category)}/${encodeURIComponent(key)}`, {
+  const res = await fetch(`${API_BASE_URL}/user-preferences/${encodeURIComponent(category)}/${encodeURIComponent(key)}`, {
     method: 'DELETE',
     headers,
     credentials: 'include',

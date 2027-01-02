@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useHasPermission } from '@/contexts/AuthContext';
+import { apiRequest } from '@/services/shmsApiClient';
+import { Button } from '@/components/ui/button';
 import { ClinicalNotesVoiceModal } from '@/components/patients/ClinicalNotesVoiceModal';
 
 interface ClinicalNoteRecord {
@@ -20,18 +22,9 @@ const ClinicalNotesPage: React.FC = () => {
 
   const fetchNotes = async () => {
     try {
-      const response = await fetch('/api/clinical-notes', {
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setNotes(data.notes || []);
-        setError(null);
-      } else {
-        setError('Failed to fetch clinical notes');
-      }
+      const data = await apiRequest<{ notes?: ClinicalNoteRecord[] }>('/clinical-notes');
+      setNotes(data.notes || []);
+      setError(null);
     } catch (err) {
       setError('Error fetching clinical notes');
       console.error('Error fetching clinical notes:', err);
@@ -47,7 +40,7 @@ const ClinicalNotesPage: React.FC = () => {
   const hasPermission = useHasPermission();
 
   if (!hasPermission('patients:view')) {
-    return <div>Access denied</div>;
+    return <div className="p-6">Access denied</div>;
   }
 
   if (loading) {
@@ -75,12 +68,12 @@ const ClinicalNotesPage: React.FC = () => {
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-navy-800">Clinical Notes</h1>
         {hasPermission('patients:add') && (
-          <button
+          <Button
             onClick={() => setShowVoiceModal(true)}
             className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
           >
             Add Note with Voice
-          </button>
+          </Button>
         )}
       </div>
 

@@ -75,6 +75,9 @@ const SuperAdminOperations = timedLazy('super-admin-operations', () => import('.
 const SharedPatientSummaryPage = timedLazy('shared-patient-summary', () => import('./pages/SharedPatientSummaryPage'));
 const PatientPortalPage = timedLazy('patient-portal', () => import('./pages/PatientPortalPage'));
 const HospitalRegistrationPage = timedLazy('hospital-registration', () => import('./pages/HospitalRegistrationPage'));
+const ClinicalNotesPage = timedLazy('clinical-notes', () => import('./pages/ClinicalNotesPage'));
+const EmergencyPage = timedLazy('emergency', () => import('./pages/EmergencyPage'));
+const VitalsPage = timedLazy('vitals', () => import('./pages/VitalsPage'));
 
 function PageLoader() {
   return (
@@ -206,6 +209,9 @@ function AppRoutes() {
           <Route path="/roles" element={<RolesPage />} />
           <Route path="/audit-logs" element={<AuditLogsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/clinical-notes" element={<ClinicalNotesPage />} />
+          <Route path="/emergency" element={<EmergencyPage />} />
+          <Route path="/vitals" element={<VitalsPage />} />
         </Route>
 
         {/* Staff/admin and patient portal — kept off the shared clinical path */}
