@@ -1,36 +1,35 @@
 import { useEffect, useState } from 'react';
-import { useHasPermission } from '@/contexts/AuthContext'; // Adjust import based on actual auth implementation
-import { EmergencyModeModule } from '@/components/emergency/EmergencyModeModule';
+import { useHasPermission } from '@/contexts/AuthContext';
+
+interface EmergencyModeData {
+  data: any;
+}
 
 const EmergencyPage: React.FC = () => {
-  const [boardData, setBoardData] = useState<any>(null);
+  const [data, setData] = useState<EmergencyModeData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
-  const fetchBoardData = async () => {
-    try {
-      const response = await fetch('/api/emergency/triage-board', {
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setBoardData(data);
-        setError(null);
-      } else {
-        setError('Failed to fetch emergency board data');
-      }
-    } catch (err) {
-      setError('Error fetching emergency board data');
-      console.error('Error fetching emergency board data:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const hasPermission = useHasPermission();
 
   useEffect(() => {
-    fetchBoardData();
+    const fetchData = async () => {
+      try {
+        const response = await fetch('/api/emergency-mode');
+        if (response.ok) {
+            const data = await response.json();
+            setData(data);
+            setError(null);
+        } else {
+            setError('Failed to fetch emergency mode data');
+        }
+      } catch (err) {
+        setError('Error fetching emergency mode data');
+        console.error('Error fetching emergency mode data:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
   }, []);
 
   if (!hasPermission('emergency:view')) {
@@ -41,7 +40,7 @@ const EmergencyPage: React.FC = () => {
     return (
       <div className="p-6">
         <div className="text-center py-8">
-          <p className="text-gray-600">Loading emergency board...</p>
+          <p className="text-gray-600">Loading emergency mode data...</p>
         </div>
       </div>
     );
@@ -60,22 +59,24 @@ const EmergencyPage: React.FC = () => {
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-navy-800">Emergency Department</h1>
-        {hasPermission('emergency:add/edit') && (
+        <h1 className="text-2xl font-bold text-navy-800">Emergency Mode</h1>
+        {hasPermission('emergency:modify') && (
           <button
-            onClick={() => setBoardData(null)} // Clear board - could be a reset button
+            onClick={() => setData({ data: { ...data, isActive: true } })}
             className="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded"
           >
-            Reset Board
+            Activate Emergency Mode
           </button>
         )}
       </div>
 
-      {boardData ? (
-        <EmergencyModeModule data={boardData} />
-      ) : (
-        <div className="text-center py-8">
-          <p className="text-gray-600">No emergency data available.</p>
+      {data && (
+        <div className="p-6">
+          <div className="border border-blue-200 rounded-lg p-4">
+            <h2 className="text-xl font-semibold mb-4">Current Mode: {data.data.type}</h2>
+            <p className="text-gray-700">Status: {data.data.status}</p>
+            <p className="text-gray-700">Last updated: {new Date(data.data.updated_at).toLocaleString()}</p>
+          </div>
         </div>
       )}
     </div>

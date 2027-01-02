@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useHasPermission } from '@/contexts/AuthContext'; // Adjust import based on actual auth implementation
+import { useHasPermission } from '@/contexts/AuthContext';
 import { ClinicalNotesVoiceModal } from '@/components/patients/ClinicalNotesVoiceModal';
 
 interface ClinicalNoteRecord {
@@ -44,12 +44,7 @@ const ClinicalNotesPage: React.FC = () => {
     fetchNotes();
   }, []);
 
-  const handleVoiceDictationComplete = (content: string) => {
-    // Handle voice dictation completion - could auto-create a note or update the current one
-    console.log('Voice dictation completed with content:', content);
-    // For now, just log - could integrate with note creation
-    setShowVoiceModal(false);
-  };
+  const hasPermission = useHasPermission();
 
   if (!hasPermission('patients:view')) {
     return <div>Access denied</div>;
@@ -125,9 +120,8 @@ const ClinicalNotesPage: React.FC = () => {
 
       {showVoiceModal && (
         <ClinicalNotesVoiceModal
-          isOpen={showVoiceModal}
-          onClose={() => setShowVoiceModal(false)}
-          onDictationComplete={handleVoiceDictationComplete}
+          open={showVoiceModal}
+          onOpenChange={(open) => setShowVoiceModal(open)}
         />
       )}
     </div>
