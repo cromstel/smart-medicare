@@ -1,4 +1,12 @@
 import { defineConfig } from 'vitest/config';
+import dotenv from 'dotenv';
+import nodePath from 'node:path';
+
+// Load .env.local from the repository root so that secrets (ENCRYPTION_KEY,
+// ENCRYPTION_IV, GEMINI_API_KEY, ...) are available in the test environment.
+// .env.local is gitignored and local-only; no secrets are written into this
+// tracked config file.
+dotenv.config({ path: nodePath.resolve(process.cwd(), '..', '.env.local'), override: true });
 
 export default defineConfig({
   // Vite resolves the aliases declared in tsconfig without the deprecated plugin.

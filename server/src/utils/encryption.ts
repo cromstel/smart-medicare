@@ -7,11 +7,24 @@ const ENCRYPTION_IV = process.env.ENCRYPTION_IV;   // Legacy static IV (16 bytes
 const GCM_IV_BYTES = 12;      // 96-bit IV, the recommended size for GCM
 const GCM_TAG_BYTES = 16;     // 128-bit authentication tag
 
-if (!ENCRYPTION_KEY) {
+/** Resolves the 32-byte AES-256 key from the env var, tolerating longer values. */
+function resolveKey(): Buffer | null {
+  if (!ENCRYPTION_KEY) return null;
+  if (!/^[0-9a-f]+$/i.test(ENCRYPTION_KEY)) return null;
+  const key = Buffer.from(ENCRYPTION_KEY, 'hex');
+  if (key.length < 32) return null;
+  // AES-256-GCM requires exactly 32 bytes. Some deployments provision a longer
+  // hex string; use the first 32 bytes rather than rejecting the configuration.
+  return key.slice(0, 32);
+}
+
+const KEY = resolveKey();
+
+if (!KEY) {
   if (process.env.NODE_ENV === 'production') {
     throw new Error('ENCRYPTION_KEY is required in production (32-byte hex value).');
   }
-  console.warn('Encryption key not set. Data encryption will not be active (development only).');
+  console.warn('Encryption key not set or invalid. Data encryption will not be active (development only).');
 }
 
 /**
@@ -40,13 +53,12 @@ function looksLikeGcm(ciphertext: string): boolean {
  * Returns the original text unchanged when the key is not configured.
  */
 export function encrypt(text: string): string | null {
-  if (!ENCRYPTION_KEY) {
+  if (!KEY) {
     return text; // Return original text if encryption is not configured
   }
   try {
-    const key = Buffer.from(ENCRYPTION_KEY, 'hex');
     const iv = crypto.randomBytes(GCM_IV_BYTES);
-    const cipher = crypto.createCipheriv(ALGORITHM, key, iv);
+    const cipher = crypto.createCipheriv(ALGORITHM, KEY, iv);
     cipher.setAutoPadding(true);
     let encrypted = cipher.update(text, 'utf8');
     encrypted = Buffer.concat([encrypted, cipher.final()]);
@@ -70,18 +82,16 @@ export function encrypt(text: string): string | null {
  * decryption fails.
  */
 export function decrypt(encryptedText: string): string | null {
-  if (!ENCRYPTION_KEY) {
+  if (!KEY) {
     return encryptedText; // Return original text if encryption is not configured
   }
   try {
-    const key = Buffer.from(ENCRYPTION_KEY, 'hex');
-
     // Try current GCM format
     if (looksLikeGcm(encryptedText)) {
       const iv = Buffer.from(encryptedText.slice(0, GCM_IV_BYTES * 2), 'hex');
       const tag = Buffer.from(encryptedText.slice(GCM_IV_BYTES * 2, (GCM_IV_BYTES + GCM_TAG_BYTES) * 2), 'hex');
       const data = Buffer.from(encryptedText.slice((GCM_IV_BYTES + GCM_TAG_BYTES) * 2), 'hex');
-      const decipher = crypto.createDecipheriv(ALGORITHM, key, iv);
+      const decipher = crypto.createDecipheriv(ALGORITHM, KEY, iv);
       decipher.setAuthTag(tag);
       decipher.setAutoPadding(true);
       let decrypted = decipher.update(data);
@@ -95,7 +105,7 @@ export function decrypt(encryptedText: string): string | null {
   // Legacy CBC format: static IV, no prefix.
   if (!ENCRYPTION_IV) return null;
   try {
-    const decipher = crypto.createDecipheriv('aes-256-cbc', keyFromHex(ENCRYPTION_KEY), Buffer.from(ENCRYPTION_IV, 'hex'));
+    const decipher = crypto.createDecipheriv('aes-256-cbc', KEY, Buffer.from(ENCRYPTION_IV, 'hex'));
     let decrypted = decipher.update(encryptedText, 'hex', 'utf8');
     decrypted += decipher.final('utf8');
     return decrypted;
@@ -103,8 +113,4 @@ export function decrypt(encryptedText: string): string | null {
     console.error('Decryption failed:', error);
     return null;
   }
-}
-
-function keyFromHex(hex: string): Buffer {
-  return Buffer.from(hex, 'hex');
 }

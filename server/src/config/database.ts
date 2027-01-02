@@ -30,6 +30,8 @@ export interface DatabaseConnectionOptions {
   password?: string;
   /** TLS only when explicitly enabled via DB_SSL=true (production). */
   ssl?: { rejectUnauthorized: boolean };
+  /** mysql2 refuses MySQL 8's caching_sha2_password over non-TLS without this. */
+  allowPublicKeyRetrieval?: boolean;
 }
 
 /**
@@ -45,6 +47,10 @@ export const databaseConnectionOptions = (): DatabaseConnectionOptions => ({
   user: process.env.DB_USER || DEFAULT_DB_USER,
   password: process.env.DB_PASSWORD,
   ssl: databaseSslOptions(),
+  // MySQL 8 authenticates with caching_sha2_password by default. mysql2 refuses
+  // to retrieve the server's public key over a non-TLS connection unless this
+  // is set. It is ignored when TLS is active, so it is safe to leave on.
+  allowPublicKeyRetrieval: true,
 });
 
 /**
