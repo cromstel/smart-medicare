@@ -348,7 +348,7 @@ export default function PrescriptionFulfillmentPage() {
                           </div>
 
                           {/* Progress and Actions */}
-                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 shrink-0 min-w-[280px]">
+                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 shrink-0 min-w-70">
                             <div className="flex-1 space-y-1">
                               <div className="flex justify-between text-xs text-muted-foreground">
                                 <span>Supply level</span>

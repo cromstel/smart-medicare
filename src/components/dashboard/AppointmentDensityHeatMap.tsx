@@ -142,7 +142,7 @@ export default function AppointmentDensityHeatMap() {
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-medium text-muted-foreground">Clinician:</span>
               <Select value={doctor} onValueChange={setDoctor}>
-                <SelectTrigger className="w-[140px] h-8 text-xs">
+                <SelectTrigger className="w-35 h-8 text-xs">
                   <SelectValue placeholder="Doctor" />
                 </SelectTrigger>
                 <SelectContent>
@@ -161,7 +161,7 @@ export default function AppointmentDensityHeatMap() {
       <CardContent className="space-y-6">
         {/* Heat Map Matrix */}
         <div className="overflow-x-auto select-none rounded-lg border border-border/80 p-4 bg-muted/20">
-          <div className="min-w-[760px] space-y-2">
+          <div className="min-w-190 space-y-2">
             {/* Day Headers */}
             <div className="grid grid-cols-10 gap-1 text-center font-semibold text-xs text-muted-foreground pb-2">
               <div className="col-span-1 text-left flex items-center">Hour Block</div>

@@ -210,7 +210,7 @@ export default function RegisterPage() {
                   role="alert"
                   aria-live="assertive"
                 >
-                  <AlertCircle className="h-4 w-4 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
                   <span className="font-medium">{serverError}</span>
                 </motion.div>
               )}

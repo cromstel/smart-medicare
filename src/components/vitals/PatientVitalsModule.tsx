@@ -677,7 +677,7 @@ export function PatientVitalsModule({
 
             {/* Patient Selector & Action Buttons */}
             <div className="flex items-center gap-2.5 flex-wrap">
-              <div className="flex items-center gap-2 min-w-[200px]">
+              <div className="flex items-center gap-2 min-w-50">
                 <User className="h-4 w-4 text-muted-foreground shrink-0" />
                 <Select
                   value={selectedPatientId}

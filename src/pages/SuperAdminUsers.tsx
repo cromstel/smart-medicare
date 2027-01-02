@@ -157,14 +157,14 @@ export default function SuperAdminUsers() {
 
       {error && (
         <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/20 flex items-start gap-2" role="alert">
-          <AlertCircle className="w-5 h-5 text-destructive flex-shrink-0 mt-0.5" />
+          <AlertCircle className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
           <p className="text-sm text-destructive">{error}</p>
         </div>
       )}
 
       {actionError && (
         <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/20 flex items-start gap-2" role="alert">
-          <AlertCircle className="w-5 h-5 text-destructive flex-shrink-0 mt-0.5" />
+          <AlertCircle className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
           <p className="text-sm text-destructive">{actionError}</p>
         </div>
       )}
@@ -461,7 +461,7 @@ export default function SuperAdminUsers() {
                 </DialogDescription>
               </DialogHeader>
               <div className="flex items-start gap-2 p-3 rounded-lg bg-warning/10 border border-warning/20">
-                <ShieldAlert className="w-5 h-5 text-warning flex-shrink-0 mt-0.5" />
+                <ShieldAlert className="w-5 h-5 text-warning shrink-0 mt-0.5" />
                 <p className="text-sm text-warning">
                   The account will be unlocked and a temporary password generated. The user must change it on first login.
                 </p>

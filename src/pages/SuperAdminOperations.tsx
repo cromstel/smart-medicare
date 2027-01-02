@@ -81,9 +81,9 @@ export default function SuperAdminOperations() {
           }`}
         >
           {message.type === 'success' ? (
-            <CheckCircle className="w-5 h-5 text-success flex-shrink-0 mt-0.5" />
+            <CheckCircle className="w-5 h-5 text-success shrink-0 mt-0.5" />
           ) : (
-            <AlertCircle className="w-5 h-5 text-destructive flex-shrink-0 mt-0.5" />
+            <AlertCircle className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
           )}
           <p className={`text-sm ${message.type === 'success' ? 'text-success' : 'text-destructive'}`}>
             {message.text}
@@ -242,7 +242,7 @@ export default function SuperAdminOperations() {
       <Card className="bg-warning/10 border-warning/20">
         <CardContent className="pt-6">
           <div className="flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-warning flex-shrink-0 mt-0.5" />
+            <AlertCircle className="w-5 h-5 text-warning shrink-0 mt-0.5" />
             <div>
               <h4 className="text-sm font-medium text-warning mb-1">Important Notice</h4>
               <p className="text-sm text-warning/80">

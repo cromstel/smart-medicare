@@ -29,14 +29,14 @@ export function AppLayout() {
       {/* Skip link: lets keyboard users bypass header + sidebar to reach main content. */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:outline-none"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-100 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:outline-none"
       >
         Skip to main content
       </a>
       <ScrollProgress />
       <SidebarProvider defaultOpen>
       <div className="flex min-h-screen w-full bg-background transition-colors duration-300 ease-in-out">
-        <div className="transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] flex-shrink-0">
+        <div className="transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] shrink-0">
           <AppSidebar />
         </div>
         <div className="flex flex-1 flex-col min-w-0 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]">

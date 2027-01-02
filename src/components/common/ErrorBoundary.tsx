@@ -35,7 +35,7 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="p-6 flex items-center justify-center min-h-[300px] w-full">
+        <div className="p-6 flex items-center justify-center min-h-75 w-full">
           <Card className="max-w-md border-destructive/40 bg-destructive/5 text-foreground shadow-lg">
             <CardHeader className="text-center pb-3">
               <div className="mx-auto p-3 rounded-full bg-destructive/10 text-destructive w-fit mb-2">

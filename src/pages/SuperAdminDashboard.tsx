@@ -80,7 +80,7 @@ export default function SuperAdminDashboard() {
     return (
       <div className="p-8">
         <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/20 flex items-start gap-2">
-          <AlertCircle className="w-5 h-5 text-destructive flex-shrink-0 mt-0.5" />
+          <AlertCircle className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
           <div>
             <p className="text-sm font-medium text-destructive">Error loading dashboard</p>
             <p className="text-sm text-destructive mt-1">{error}</p>

@@ -157,7 +157,7 @@ export default function ForgotPasswordPage() {
               role="alert"
               aria-live="assertive"
             >
-              <AlertCircle className="h-4 w-4 flex-shrink-0 mt-0.5" aria-hidden="true" />
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span className="font-medium">{error}</span>
             </div>
           )}
@@ -278,7 +278,7 @@ export default function ForgotPasswordPage() {
               </div>
 
               <div className="rounded-xl border border-border bg-muted/40 p-4 text-sm leading-6 text-muted-foreground flex items-start gap-3">
-                <ShieldCheck className="h-4 w-4 text-muted-foreground flex-shrink-0 mt-0.5" aria-hidden="true" />
+                <ShieldCheck className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
                   Reset authorisations are time-locked, single-use, and recorded in the hospital audit trail.
                 </span>

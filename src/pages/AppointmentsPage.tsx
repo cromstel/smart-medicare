@@ -609,7 +609,7 @@ export default function AppointmentsPage() {
                         {filteredAppointments.length} / {appointments.length}
                       </Badge>
                     </div>
-                    <div className="relative flex-1 max-w-xs min-w-[200px]">
+                    <div className="relative flex-1 max-w-xs min-w-50">
                       <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                       <Input
                         placeholder="Search patient, dept, notes..."

@@ -575,7 +575,7 @@ export default function DashboardPage() {
                     </CardHeader>
                     <CardContent>
                       {patientLoadPredictions.length > 0 ? (
-                        <ChartContainer config={chartConfig} className="h-[200px]">
+                        <ChartContainer config={chartConfig} className="h-50">
                           <BarChart data={patientLoadPredictions} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                             <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.5} />
                             <XAxis dataKey="day" stroke="var(--muted-foreground)" fontSize={12} tickLine={false} axisLine={false} />
@@ -585,7 +585,7 @@ export default function DashboardPage() {
                           </BarChart>
                         </ChartContainer>
                       ) : (
-                        <div className="flex items-center justify-center h-[200px] text-muted-foreground text-sm">
+                        <div className="flex items-center justify-center h-50 text-muted-foreground text-sm">
                           No prediction data available
                         </div>
                       )}
@@ -612,7 +612,7 @@ export default function DashboardPage() {
                           ))}
                         </ul>
                       ) : (
-                        <div className="flex flex-col items-center justify-center h-[200px] text-center p-4 bg-muted/20 rounded-md border border-dashed border-border">
+                        <div className="flex flex-col items-center justify-center h-50 text-center p-4 bg-muted/20 rounded-md border border-dashed border-border">
                           <ShieldCheck className="h-8 w-8 text-success mb-2 opacity-80" aria-hidden="true" />
                           <span className="text-sm font-medium text-foreground">No Active Health Advisories</span>
                           <span className="text-xs text-muted-foreground mt-1">National health parameters are currently stable.</span>
@@ -638,7 +638,7 @@ export default function DashboardPage() {
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
-                      <ChartContainer config={chartConfig} className="h-[300px]">
+                      <ChartContainer config={chartConfig} className="h-75">
                         <LineChart data={patientGrowth}>
                           <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                           <XAxis dataKey="month" stroke="var(--muted-foreground)" />
@@ -664,7 +664,7 @@ export default function DashboardPage() {
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
-                      <ChartContainer config={chartConfig} className="h-[300px]">
+                      <ChartContainer config={chartConfig} className="h-75">
                         <BarChart data={weeklyAppointments}>
                           <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                           <XAxis dataKey="day" stroke="var(--muted-foreground)" />

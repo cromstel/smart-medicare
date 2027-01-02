@@ -852,17 +852,17 @@ export default function SettingsPage() {
                         <li key={ev.id} className="flex items-center justify-between gap-3 px-3 py-2">
                           <div className="flex items-center gap-2">
                             {ev.action === 'mfa_totp_changed' ? (
-                              <ShieldCheck className="h-3.5 w-3.5 text-success flex-shrink-0" />
+                              <ShieldCheck className="h-3.5 w-3.5 text-success shrink-0" />
                             ) : ev.action === 'mfa_totp_disabled' ? (
-                              <ShieldOff className="h-3.5 w-3.5 text-destructive flex-shrink-0" />
+                              <ShieldOff className="h-3.5 w-3.5 text-destructive shrink-0" />
                             ) : ev.action === 'mfa_passkey_registered' || ev.action === 'mfa_passkey_used' ? (
-                              <Fingerprint className="h-3.5 w-3.5 text-accent flex-shrink-0" />
+                              <Fingerprint className="h-3.5 w-3.5 text-accent shrink-0" />
                             ) : (
-                              <KeyRound className="h-3.5 w-3.5 text-warning flex-shrink-0" />
+                              <KeyRound className="h-3.5 w-3.5 text-warning shrink-0" />
                             )}
                             <span className="text-sm text-foreground">{mfaActionLabel(ev.action)}</span>
                           </div>
-                          <div className="text-right flex-shrink-0">
+                          <div className="text-right shrink-0">
                             <p className="text-xs text-muted-foreground">{new Date(ev.createdAt).toLocaleString()}</p>
                             {ev.ip ? <p className="text-[11px] text-muted-foreground/70">{ev.ip}</p> : null}
                           </div>
@@ -949,10 +949,10 @@ export default function SettingsPage() {
                       {passkeys.map((pk) => (
                         <li key={pk.id} className="flex items-center justify-between gap-3 px-3 py-2">
                           <div className="flex items-center gap-2 min-w-0">
-                            <Fingerprint className="h-3.5 w-3.5 text-accent flex-shrink-0" />
+                            <Fingerprint className="h-3.5 w-3.5 text-accent shrink-0" />
                             <span className="text-sm text-foreground truncate">{pk.device_name}</span>
                           </div>
-                          <div className="flex items-center gap-3 flex-shrink-0">
+                          <div className="flex items-center gap-3 shrink-0">
                             <p className="text-xs text-muted-foreground">
                               {pk.last_used_at
                                 ? `Last used ${new Date(pk.last_used_at).toLocaleString()}`

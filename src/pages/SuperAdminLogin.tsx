@@ -85,7 +85,7 @@ const SuperAdminLogin = React.memo(() => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, delay: 0.1 }}
         >
-          <Shield className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+          <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="font-medium">Restricted Terminal: Privileged Infrastructure Access</span>
         </motion.div>
 
@@ -127,7 +127,7 @@ const SuperAdminLogin = React.memo(() => {
                   role="alert"
                   aria-live="assertive"
                 >
-                  <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                   <span className="font-medium">{error}</span>
                 </motion.div>
               )}
@@ -202,7 +202,7 @@ const SuperAdminLogin = React.memo(() => {
               animate={{ opacity: 1 }}
               transition={{ duration: 0.3, delay: 0.3 }}
             >
-              <FileCheck className="h-4 w-4 text-muted-foreground flex-shrink-0 mt-0.5" aria-hidden="true" />
+              <FileCheck className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" aria-hidden="true" />
               <span>All authentication transactions and root-level commands are cryptographically signed and stored in immutable audit logs.</span>
             </motion.div>
           </CardContent>
