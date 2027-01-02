@@ -1,4 +1,6 @@
 import mysql from 'mysql2/promise';
+import fs from 'node:fs';
+import path from 'node:path';
 import pool from '../config/database.js'
 import { encryptForStorage } from '../utils/patientStorage.js'
 
@@ -7,6 +9,20 @@ import { encryptForStorage } from '../utils/patientStorage.js'
  * performing upsert based on external patient id mapping.
  */
 
+const GHS_SSL_CA = process.env.GHS_DB_SSL_CA || '';
+
+function ghsSslOptions(): { ssl?: { ca: Buffer; rejectUnauthorized: boolean } } | undefined {
+  if (!GHS_SSL_CA) return undefined;
+  const caPath = path.resolve(GHS_SSL_CA);
+  let ca: Buffer;
+  try {
+    ca = fs.readFileSync(caPath);
+  } catch (error) {
+    throw new Error(`GHS_DB_SSL_CA is set but the CA file could not be read: ${caPath}`, { cause: error });
+  }
+  return { ssl: { ca, rejectUnauthorized: true } };
+}
+
 const dbConfig = {
   host: process.env.GHS_DB_HOST || '',
   // The external database's port is its own setting; it is not the local one.
@@ -14,6 +30,7 @@ const dbConfig = {
   database: process.env.GHS_DB_NAME || '',
   user: process.env.GHS_DB_USER || '',
   password: process.env.GHS_DB_PASSWORD || '',
+  ...ghsSslOptions(),
 };
 
 /**
@@ -36,8 +53,18 @@ const LOCAL_BATCH_SIZE = 200;
  * GHS_DB_*, and without them createConnection throws, which the dashboard
  * surfaced as a 500 on every load.
  */
-export const isGhanaHealthConfigured = (): boolean =>
-  Boolean(dbConfig.host && dbConfig.database && dbConfig.user);
+export const isGhanaHealthConfigured = (): boolean => {
+  const configured = Boolean(dbConfig.host && dbConfig.database && dbConfig.user);
+  // When the external database is configured, the link must be encrypted with a
+  // trusted CA. Refuse to operate (rather than fall back to cleartext) when the
+  // CA is missing.
+  if (configured && !GHS_SSL_CA) {
+    throw new Error(
+      'GHS_DB_SSL_CA is required when the Ghana Health Service database is configured: the link carries credentials and patient data and must not run in cleartext.'
+    );
+  }
+  return configured;
+};
 
 /**
  * The hospital the imported patients belong to.

@@ -68,6 +68,17 @@ export const getPharmacyItems = async (req: AuthRequest, res: Response): Promise
     // is reported alongside the page so a client can ask for the rest.
     const { limit, offset } = readPage(req.query);
 
+    // Stock is per hospital: a caller that is not platform-wide only ever
+    // sees their own hospital's items, the same way purchase orders are
+    // confined (see getPurchaseOrders / getPurchaseOrderById).
+    const scope = req.tenant;
+    const scopeParams: any[] = [];
+    let scopePredicate = '';
+    if (!scope?.platformWide) {
+      scopePredicate = ' AND hospital_id = ?';
+      scopeParams.push(scope?.hospitalId ?? -1);
+    }
+
     let where = '';
     const params: any[] = [];
 
@@ -82,18 +93,18 @@ export const getPharmacyItems = async (req: AuthRequest, res: Response): Promise
     // The order is fixed so that a page is a page: an offset without a
     // total order repeats and skips rows from one page to the next.
     const [items] = await pool.query(
-      `SELECT * FROM medicines_inventory WHERE 1=1${where}
+      `SELECT * FROM medicines_inventory WHERE 1=1${where}${scopePredicate}
         ORDER BY medicine_name ASC, id ASC
         LIMIT ? OFFSET ?`,
-      [...params, limit, offset]
+      [...params, ...scopeParams, limit, offset]
     );
 
     // The number of rows that exist, so that a client knows there is more to
     // ask for. It is counted with the same filter as the page, so the two
     // numbers describe the same set.
     const [countRows] = await pool.query<RowDataPacket[]>(
-      `SELECT COUNT(*) AS count FROM medicines_inventory WHERE 1=1${where}`,
-      params
+      `SELECT COUNT(*) AS count FROM medicines_inventory WHERE 1=1${where}${scopePredicate}`,
+      [...params, ...scopeParams]
     );
     const total = Number(countRows?.[0]?.count ?? 0);
 
@@ -231,17 +242,35 @@ export const updatePharmacyItem = async (req: AuthRequest, res: Response): Promi
     // is written to the audit trail; a hand-written one that was not was a
     // way for the number on the shelf and the number in the system to part
     // company without anybody noticing.
+    //
+    // Both the read and the write are confined to the caller's hospital, so a
+    // correction cannot touch (or even report the stock of) an item that
+    // belongs to another hospital. An item outside the caller's scope is not
+    // found, not forbidden.
+    const scope = req.tenant;
+    const scopeIdParam = scope?.hospitalId ?? -1;
+    const scopePredicate = scope?.platformWide ? '' : ' AND hospital_id = ?';
+    const scopeArgs = scopePredicate ? [scopeIdParam] : [];
+
     const stockChanged = usedColumns.has('stock_level');
     let previousStock: number | null = null;
     if (stockChanged) {
-      const [before] = await pool.query('SELECT stock_level FROM medicines_inventory WHERE id = ?', [id]);
+      const [before] = await pool.query(
+        'SELECT stock_level FROM medicines_inventory WHERE id = ?' + scopePredicate,
+        [id, ...scopeArgs]
+      );
       previousStock = toNumberOrNull((before as any[])[0]?.stock_level) ?? null;
     }
 
-    await pool.query(
-      `UPDATE medicines_inventory SET ${assignments.join(', ')} WHERE id = ?`,
-      [...values, id]
+    const updateArgs = [...values, id, ...scopeArgs];
+    const [result] = await pool.query(
+      `UPDATE medicines_inventory SET ${assignments.join(', ')} WHERE id = ?${scopePredicate}`,
+      updateArgs
     );
+
+    if ((result as any).affectedRows === 0) {
+      return res.status(404).json({ error: 'Pharmacy item not found' });
+    }
 
     if (stockChanged) {
       const newStock = toNumberOrNull(updates.stockLevel ?? updates.stock_level) ?? 0;
@@ -294,7 +323,20 @@ const csvCell = (value: string): string => {
 export const deletePharmacyItem = async (req: AuthRequest, res: Response): Promise<Response | void> => {
   try {
     const { id } = req.params;
-    await pool.query('DELETE FROM medicines_inventory WHERE id = ?', [id]);
+    // The delete is confined to the caller's hospital, the same way purchase
+    // orders are: an item of another hospital is not found, not forbidden.
+    const scope = req.tenant;
+    const params: any[] = [id];
+    let predicate = '';
+    if (!scope?.platformWide) {
+      predicate = ' AND hospital_id = ?';
+      params.push(scope?.hospitalId ?? -1);
+    }
+    const [result] = await pool.query(`DELETE FROM medicines_inventory WHERE id = ?${predicate}`, params);
+
+    if ((result as any).affectedRows === 0) {
+      return res.status(404).json({ error: 'Pharmacy item not found' });
+    }
     res.json({ message: 'Pharmacy item deleted successfully' });
   } catch (error) {
     console.error('Delete pharmacy item error:', error);

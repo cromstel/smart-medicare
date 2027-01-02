@@ -11,17 +11,27 @@ export const getBatches = async (req: AuthRequest, res: Response): Promise<Respo
     // Optional filter by medicine, so a caller that only needs one medicine's
     // lots does not have to fetch and filter every batch in the system.
     const { medicineId } = req.query;
+    const scope = req.tenant;
     const params: unknown[] = [];
     let filter = '';
     if (medicineId) {
-      filter = ' WHERE mb.medicine_id = ?';
+      filter = ' AND mb.medicine_id = ?';
       params.push(medicineId);
+    }
+
+    // medicine_batches has no hospital_id of its own, so batches are confined
+    // through the hospital of the medicine they belong to. A caller that is
+    // not platform-wide only ever sees batches of their own hospital's stock.
+    if (!scope?.platformWide) {
+      filter += ' AND mi.hospital_id = ?';
+      params.push(scope?.hospitalId ?? -1);
     }
 
     const [batches] = await pool.query(
       `SELECT mb.*, mi.medicine_name
        FROM medicine_batches mb
-       LEFT JOIN medicines_inventory mi ON mb.medicine_id = mi.id${filter}
+       LEFT JOIN medicines_inventory mi ON mb.medicine_id = mi.id
+       WHERE 1=1${filter}
        ORDER BY mb.created_at DESC`,
       params
     );
@@ -35,7 +45,24 @@ export const getBatches = async (req: AuthRequest, res: Response): Promise<Respo
 export const getBatchById = async (req: AuthRequest, res: Response): Promise<Response | void> => {
   try {
     const { id } = req.params;
-    const [batches] = await pool.query('SELECT * FROM medicine_batches WHERE id = ?', [id]);
+    const scope = req.tenant;
+    const params: any[] = [id];
+    let predicate = '';
+    if (!scope?.platformWide) {
+      predicate = ' AND mi.hospital_id = ?';
+      params.push(scope?.hospitalId ?? -1);
+    }
+
+    // medicine_batches has no hospital_id of its own, so the batch is confined
+    // through the hospital of the medicine it belongs to. A batch of another
+    // hospital is not found, not forbidden.
+    const [batches] = await pool.query(
+      `SELECT mb.*
+       FROM medicine_batches mb
+       LEFT JOIN medicines_inventory mi ON mb.medicine_id = mi.id
+       WHERE mb.id = ?${predicate}`,
+      params
+    );
     const batch = (batches as any[])[0];
 
     if (!batch) {
@@ -104,7 +131,29 @@ export const updateBatch = async (req: AuthRequest, res: Response): Promise<Resp
       return;
     }
 
-    await pool.query(`UPDATE medicine_batches SET ${fields.join(', ')} WHERE id = ?`, [...values, id]);
+    const scope = req.tenant;
+    const params: unknown[] = [...values, id];
+    let predicate = '';
+    if (!scope?.platformWide) {
+      predicate = ' AND mi.hospital_id = ?';
+      params.push(scope?.hospitalId ?? -1);
+    }
+
+    // medicine_batches has no hospital_id of its own, so the update is
+    // confined through the hospital of the medicine the batch belongs to. A
+    // batch of another hospital is not found, not forbidden.
+    const [result] = await pool.query(
+      `UPDATE medicine_batches mb
+       LEFT JOIN medicines_inventory mi ON mb.medicine_id = mi.id
+       SET ${fields.join(', ')}
+       WHERE mb.id = ?${predicate}`,
+      params
+    );
+
+    if ((result as any).affectedRows === 0) {
+      res.status(404).json({ error: 'Batch not found' });
+      return;
+    }
     res.json({ message: 'Batch updated successfully' });
   } catch (error) {
     console.error('Update batch error:', error);
@@ -115,7 +164,27 @@ export const updateBatch = async (req: AuthRequest, res: Response): Promise<Resp
 export const deleteBatch = async (req: AuthRequest, res: Response): Promise<Response | void> => {
   try {
     const { id } = req.params;
-    await pool.query('DELETE FROM medicine_batches WHERE id = ?', [id]);
+    const scope = req.tenant;
+    const params: unknown[] = [id];
+    let predicate = '';
+    if (!scope?.platformWide) {
+      predicate = ' AND mi.hospital_id = ?';
+      params.push(scope?.hospitalId ?? -1);
+    }
+
+    // medicine_batches has no hospital_id of its own, so the delete is
+    // confined through the hospital of the medicine the batch belongs to. A
+    // batch of another hospital is not found, not forbidden.
+    const [result] = await pool.query(
+      `DELETE mb FROM medicine_batches mb
+       LEFT JOIN medicines_inventory mi ON mb.medicine_id = mi.id
+       WHERE mb.id = ?${predicate}`,
+      params
+    );
+
+    if ((result as any).affectedRows === 0) {
+      return res.status(404).json({ error: 'Batch not found' });
+    }
     res.json({ message: 'Batch deleted successfully' });
   } catch (error) {
     console.error('Delete batch error:', error);
@@ -133,14 +202,28 @@ export const recallBatch = async (req: AuthRequest, res: Response): Promise<Resp
     connection = await pool.getConnection();
     await connection.beginTransaction();
 
+    const scope = req.tenant;
+    const batchParams: any[] = [id];
+    let batchPredicate = '';
+    if (!scope?.platformWide) {
+      batchPredicate = ' AND mi.hospital_id = ?';
+      batchParams.push(scope?.hospitalId ?? -1);
+    }
+
     // The batch is read with a lock, so that two recalls of the same batch
     // cannot both read the same quantity and both take the whole of it. The
     // stock and the batch move together, in one transaction: a recall that
     // failed halfway left the batch recalled and the stock still counting the
     // recalled units as on the shelf.
+    //
+    // medicine_batches has no hospital_id of its own, so the batch is confined
+    // through the hospital of the medicine it belongs to. A batch of another
+    // hospital is not found, not forbidden.
     const [batches] = await connection.query(
-      'SELECT * FROM medicine_batches WHERE id = ? FOR UPDATE',
-      [id]
+      `SELECT mb.* FROM medicine_batches mb
+       LEFT JOIN medicines_inventory mi ON mb.medicine_id = mi.id
+       WHERE mb.id = ?${batchPredicate} FOR UPDATE`,
+      batchParams
     );
     const batch = (batches as any[])[0];
 
@@ -153,10 +236,17 @@ export const recallBatch = async (req: AuthRequest, res: Response): Promise<Resp
     // The units on the shelf are counted by the batch, and the recall takes
     // them off it. The stock on hand is checked first, so that a recall
     // larger than the stock is refused with an explanation rather than
-    // driving the count below nothing.
+    // driving the count below nothing. The stock read is confined to the same
+    // hospital as the batch.
+    const stockParams: any[] = [batch.medicine_id];
+    let stockPredicate = '';
+    if (!scope?.platformWide) {
+      stockPredicate = ' AND hospital_id = ?';
+      stockParams.push(scope?.hospitalId ?? -1);
+    }
     const [stockRows] = await connection.query(
-      'SELECT stock_level FROM medicines_inventory WHERE id = ? FOR UPDATE',
-      [batch.medicine_id]
+      'SELECT stock_level FROM medicines_inventory WHERE id = ?' + stockPredicate + ' FOR UPDATE',
+      stockParams
     );
     const stockHeld = Number((stockRows as any[])[0]?.stock_level ?? 0);
 
@@ -181,9 +271,17 @@ export const recallBatch = async (req: AuthRequest, res: Response): Promise<Resp
     );
 
     if (recallQuantity > 0) {
+      // The decrement is confined to the same hospital as the batch, so a
+      // recall can only move stock that belongs to the caller's hospital.
+      const decrementParams: any[] = [recallQuantity, batch.medicine_id];
+      let decrementPredicate = '';
+      if (!scope?.platformWide) {
+        decrementPredicate = ' AND hospital_id = ?';
+        decrementParams.push(scope?.hospitalId ?? -1);
+      }
       await connection.query(
-        'UPDATE medicines_inventory SET stock_level = stock_level - ? WHERE id = ?',
-        [recallQuantity, batch.medicine_id]
+        `UPDATE medicines_inventory SET stock_level = stock_level - ? WHERE id = ?${decrementPredicate}`,
+        decrementParams
       );
     }
 

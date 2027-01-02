@@ -651,6 +651,11 @@ export const resetPassword = async (req: Request, res: Response): Promise<Respon
       [hashed, reset.user_id]
     );
 
+    // Invalidate every session issued before the reset: tokens carry the
+    // token_version they were minted with, and the auth middleware refuses
+    // any whose value no longer matches the account's.
+    await pool.query('UPDATE users SET token_version = token_version + 1 WHERE id = ?', [reset.user_id]);
+
     // Clear an automatic lockout (failed-login timeout) but never an
     // administrator's explicit lock, which has no `locked_until`.
     await pool.query(
@@ -734,6 +739,11 @@ export const changePassword = async (req: AuthRequest, res: Response): Promise<R
       'UPDATE users SET password = ?, password_must_change = ?, password_changed_at = NOW(), password_postpone_count = 0 WHERE id = ?',
       [hashed, false, dbUser.id]
     );
+
+    // Invalidate every session issued before the change: tokens carry the
+    // token_version they were minted with, and the auth middleware refuses
+    // any whose value no longer matches the account's.
+    await pool.query('UPDATE users SET token_version = token_version + 1 WHERE id = ?', [dbUser.id]);
 
     await pool.query(
       'INSERT INTO audit_logs (user_id, action, module, record_id, new_value, ip_address, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?)',

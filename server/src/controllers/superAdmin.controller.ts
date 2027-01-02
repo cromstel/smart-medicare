@@ -871,7 +871,8 @@ export const resetUserPassword = async (req: AuthRequest, res: Response): Promis
       await connection.query(
         `UPDATE users
          SET password = ?, password_must_change = TRUE, password_changed_at = NULL,
-             login_attempts = 0, status = 'active', locked_until = NULL
+             login_attempts = 0, status = 'active', locked_until = NULL,
+             token_version = token_version + 1
          WHERE id = ?`,
         [hashed, userId]
       );

@@ -50,7 +50,10 @@ export const getEvent = async (
   res: Response
 ): Promise<Response | void> => {
   try {
-    const event = await getDispensingEvent(Number(req.params.id));
+    // The event belongs to the hospital of its patient. Confine the read to the
+    // caller's hospital so an event of another hospital's patient is not disclosed.
+    const hospitalId = req.tenant?.platformWide ? undefined : req.tenant?.hospitalId ?? -1;
+    const event = await getDispensingEvent(Number(req.params.id), hospitalId);
     if (!event) {
       return res.status(404).json({ error: 'Dispensing event not found' });
     }
@@ -95,7 +98,10 @@ export const removeEvent = async (
   res: Response
 ): Promise<Response | void> => {
   try {
-    await deleteDispensingEvent(Number(req.params.id));
+    // The event belongs to the hospital of its patient. Confine the delete to
+    // the caller's hospital so an event of another hospital's patient is never removed.
+    const hospitalId = req.tenant?.platformWide ? undefined : req.tenant?.hospitalId ?? -1;
+    await deleteDispensingEvent(Number(req.params.id), hospitalId);
     res.json({ deleted: true, id: Number(req.params.id) });
   } catch (error) {
     respondWithError(res, error);

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { body, query } from 'express-validator';
 import { validate } from '../middleware/validator.js';
-import { authenticate, enforcePasswordChange } from '../middleware/auth.js';
+import { authenticate, enforcePasswordChange, requirePermission } from '../middleware/auth.js';
 import * as auditLogController from '../controllers/auditLog.controller.js';
 
 const router = Router();
@@ -91,10 +91,15 @@ router.get(
 /**
  * The audit report schedule configuration, stored in the settings table.
  */
-router.get('/report-schedule', auditLogController.getAuditReportSchedule);
+router.get(
+  '/report-schedule',
+  requirePermission('auditLog', 'view'),
+  auditLogController.getAuditReportSchedule
+);
 
 router.put(
   '/report-schedule',
+  requirePermission('auditLog', 'edit'),
   body('enabled').optional().isBoolean().withMessage('enabled must be a boolean').toBoolean(),
   body('emails')
     .optional()

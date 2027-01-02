@@ -329,6 +329,7 @@ CREATE TABLE IF NOT EXISTS medicines (
 -- 14. Chart of Accounts table
 CREATE TABLE IF NOT EXISTS accounts (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  hospital_id BIGINT UNSIGNED NULL,
   account_code VARCHAR(20) UNIQUE NOT NULL,
   name VARCHAR(255) NOT NULL,
   type ENUM('asset', 'liability', 'income', 'expense') NOT NULL,
@@ -339,7 +340,8 @@ CREATE TABLE IF NOT EXISTS accounts (
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (parent_id) REFERENCES accounts(id) ON DELETE SET NULL,
   INDEX idx_account_code (account_code),
-  INDEX idx_type (type)
+  INDEX idx_type (type),
+  INDEX idx_accounts_hospital (hospital_id)
 );
 
 -- 15. Transactions table
@@ -349,6 +351,7 @@ CREATE TABLE IF NOT EXISTS transactions (
   date DATE NOT NULL,
   description TEXT,
   account_id BIGINT UNSIGNED NOT NULL,
+  hospital_id BIGINT UNSIGNED NULL,
   debit DECIMAL(15, 2) DEFAULT 0,
   credit DECIMAL(15, 2) DEFAULT 0,
   balance DECIMAL(15, 2) DEFAULT 0,
@@ -358,7 +361,8 @@ CREATE TABLE IF NOT EXISTS transactions (
   FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE,
   FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
   INDEX idx_transaction_id (transaction_id),
-  INDEX idx_date (date)
+  INDEX idx_date (date),
+  INDEX idx_transactions_hospital (hospital_id)
 );
 
 -- 16. Audit Logs table
@@ -522,6 +526,7 @@ CREATE TABLE IF NOT EXISTS invoices (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   invoice_id VARCHAR(20) UNIQUE NOT NULL,
   patient_id BIGINT UNSIGNED,
+  hospital_id BIGINT UNSIGNED NULL,
   date DATE NOT NULL,
   due_date DATE,
   status ENUM('draft','finalized','paid','cancelled') DEFAULT 'draft',
@@ -531,7 +536,8 @@ CREATE TABLE IF NOT EXISTS invoices (
   FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE SET NULL,
   FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
   INDEX idx_invoice_id (invoice_id),
-  INDEX idx_status (status)
+  INDEX idx_status (status),
+  INDEX idx_invoices_hospital (hospital_id)
 );
 
 -- 22.1 Invoice Items table
@@ -551,6 +557,7 @@ CREATE TABLE IF NOT EXISTS payments (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   payment_id VARCHAR(20) UNIQUE NOT NULL,
   invoice_id BIGINT UNSIGNED,
+  hospital_id BIGINT UNSIGNED NULL,
   amount DECIMAL(15,2) NOT NULL,
   method ENUM('cash','card','bank','other') DEFAULT 'other',
   date DATE NOT NULL,
@@ -559,7 +566,8 @@ CREATE TABLE IF NOT EXISTS payments (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE SET NULL,
   FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
-  INDEX idx_payment_id (payment_id)
+  INDEX idx_payment_id (payment_id),
+  INDEX idx_payments_hospital (hospital_id)
 );
 
 -- 24. Expenses table
@@ -572,10 +580,12 @@ CREATE TABLE IF NOT EXISTS expenses (
   amount DECIMAL(15,2) NOT NULL,
   description TEXT,
   created_by BIGINT UNSIGNED,
+  hospital_id BIGINT UNSIGNED NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
   INDEX idx_expense_id (expense_id),
-  INDEX idx_category (category)
+  INDEX idx_category (category),
+  INDEX idx_expenses_hospital (hospital_id)
 );
 
 -- 25. Payroll table
@@ -583,6 +593,7 @@ CREATE TABLE IF NOT EXISTS payroll (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   payroll_id VARCHAR(20) UNIQUE NOT NULL,
   staff_id BIGINT UNSIGNED NOT NULL,
+  hospital_id BIGINT UNSIGNED NULL,
   period_start DATE NOT NULL,
   period_end DATE NOT NULL,
   gross_amount DECIMAL(15,2) NOT NULL,
@@ -592,17 +603,20 @@ CREATE TABLE IF NOT EXISTS payroll (
   created_by BIGINT UNSIGNED,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (staff_id) REFERENCES staff(id) ON DELETE CASCADE,
-  FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+  FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
+  INDEX idx_payroll_hospital (hospital_id)
 );
 
 -- 26. Tax Rules table
 CREATE TABLE IF NOT EXISTS tax_rules (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  hospital_id BIGINT UNSIGNED NULL,
   name VARCHAR(100) NOT NULL,
   rate DECIMAL(5,2) NOT NULL,
   applies_to ENUM('income','invoice','payroll','expense') NOT NULL,
   effective_from DATE NOT NULL,
-  effective_to DATE NULL
+  effective_to DATE NULL,
+  INDEX idx_tax_rules_hospital (hospital_id)
 );
 
 -- 27. Forecasts table

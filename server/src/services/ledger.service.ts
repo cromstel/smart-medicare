@@ -48,6 +48,8 @@ export interface PostedTransaction {
   /** The account the transaction is posted to. Used to place the money. */
   counterpartAccountId?: number | null;
   description2?: string;
+  /** The tenant hospital the transaction belongs to. */
+  hospitalId?: number | null;
 }
 
 /** The kind of account an id names. */
@@ -78,8 +80,8 @@ export const postTransaction = async (
   const credit = Number(transaction.credit ?? 0);
 
   await executor.query(
-    `INSERT INTO transactions (transaction_id, account_id, date, description, debit, credit, reference, created_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO transactions (transaction_id, account_id, date, description, debit, credit, reference, created_by, hospital_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       transactionId,
       transaction.accountId,
@@ -89,6 +91,7 @@ export const postTransaction = async (
       credit,
       transaction.reference ?? null,
       transaction.createdBy ?? null,
+      transaction.hospitalId ?? null,
     ]
   );
 

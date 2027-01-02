@@ -15,6 +15,8 @@
  */
 import pool from '../config/database.js';
 import type { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
+import type { TenantScope } from '../middleware/auth.js';
+import { patientBelongsToTenant } from '../middleware/tenant.js';
 
 export type VitalStatus = 'normal' | 'elevated' | 'high' | 'critical';
 export type AlertSeverity = 'critical' | 'high' | 'elevated';
@@ -92,6 +94,15 @@ export interface VitalsFilters {
   from?: string;
   to?: string;
   limit?: number;
+  /**
+   * The hospital the readings are confined to.
+   *
+   * Undefined means no confinement, which is what the platform-wide caller
+   * gets. A number confines the readings to that hospital; a caller without a
+   * hospital is confined to nothing (the value -1 matches no row), so the
+   * answer is an empty list rather than every hospital's readings.
+   */
+  hospitalId?: number | null;
 }
 
 export interface VitalsInput {
@@ -596,6 +607,15 @@ export async function listVitals(filters: VitalsFilters = {}): Promise<VitalsRec
     params.push(patient.id);
   }
 
+  // Confine the readings to the caller's hospital. The readings are the
+  // patients', and the patients belong to hospitals: a reading is visible only
+  // within the patient's own hospital. A platform-wide caller is not confined;
+  // a caller without a hospital is confined to nothing.
+  if (filters.hospitalId !== undefined) {
+    where.push('p.hospital_id = ?');
+    params.push(filters.hospitalId);
+  }
+
   if (where.length > 0) {
     sql += ` WHERE ${where.join(' AND ')}`;
   }
@@ -694,10 +714,16 @@ export async function getAllActiveAlerts(hospitalId?: number | null): Promise<Cr
  */
 export async function createVital(
   input: VitalsInput,
-  recorder?: { id?: number; name?: string }
+  recorder?: { id?: number; name?: string },
+  scope?: TenantScope | undefined
 ): Promise<VitalsRecord | null> {
   const patient = await resolvePatient(input.patientId);
   if (!patient) return null;
+
+  // A reading is recorded on a patient of the caller's own hospital. A patient
+  // of another hospital is absent for this caller, not forbidden: the answer
+  // must not reveal that a patient exists in another hospital.
+  if (scope && !(await patientBelongsToTenant(patient.id, scope))) return null;
 
   const status = computeVitalStatus(
     input.systolicBp,
@@ -743,7 +769,8 @@ export async function createVital(
  */
 export async function updateVital(
   id: string | number,
-  input: Partial<VitalsInput>
+  input: Partial<VitalsInput>,
+  scope?: TenantScope | undefined
 ): Promise<VitalsRecord | null> {
   const numericId = Number(id);
   if (!Number.isInteger(numericId) || numericId <= 0) return null;
@@ -753,6 +780,15 @@ export async function updateVital(
     [numericId]
   );
   if (existingRows.length === 0) return null;
+
+  // A reading belongs to the hospital of its patient. Verify the tenant
+  // before any write, so a reading of another hospital is never corrected.
+  if (
+    scope &&
+    !(await patientBelongsToTenant(Number((existingRows[0] as any).patient_id), scope))
+  ) {
+    return null;
+  }
 
   const existing = mapVitalsRow(existingRows[0]);
 
@@ -807,11 +843,28 @@ export async function updateVital(
 }
 
 /**
- * Remove a reading. Returns false when the record does not exist.
+ * Remove a reading. Returns false when the record does not exist, or when the
+ * reading's patient belongs to another hospital: a caller may only remove
+ * readings of their own patients.
  */
-export async function deleteVital(id: string | number): Promise<boolean> {
+export async function deleteVital(
+  id: string | number,
+  scope?: TenantScope | undefined
+): Promise<boolean> {
   const numericId = Number(id);
   if (!Number.isInteger(numericId) || numericId <= 0) return false;
+
+  const [rows] = await pool.query<RowDataPacket[]>(
+    'SELECT patient_id FROM vitals WHERE id = ? LIMIT 1',
+    [numericId]
+  );
+  const row = (rows as any[])[0];
+  if (!row) return false;
+
+  // Verify the tenant before removing the reading, so a reading of another
+  // hospital's patient is never deleted.
+  if (scope && !(await patientBelongsToTenant(Number(row.patient_id), scope))) return false;
+
   const [result] = await pool.query<ResultSetHeader>('DELETE FROM vitals WHERE id = ?', [numericId]);
   return result.affectedRows > 0;
 }

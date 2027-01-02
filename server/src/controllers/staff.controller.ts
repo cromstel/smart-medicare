@@ -475,13 +475,23 @@ export const getStaffById = async (req: AuthRequest, res: Response): Promise<Res
       return res.status(404).json({ error: 'Staff member not found' });
     }
 
+    const scope = req.tenant;
+    const params: any[] = [staffId];
+    let predicate = '';
+    // Staff carry their hospital directly. A caller sees only their own
+    // hospital's staff.
+    if (!scope?.platformWide) {
+      predicate = ' AND s.hospital_id = ?';
+      params.push(scope?.hospitalId ?? -1);
+    }
+
     const [staff] = await pool.query(
       `SELECT s.*, s.role as role_name, h.name as hospital_name, d.name as department_name
        FROM staff s
        LEFT JOIN hospitals h ON s.hospital_id = h.id
        LEFT JOIN departments d ON s.department_id = d.id
-       WHERE s.id = ?`,
-      [staffId]
+       WHERE s.id = ?${predicate}`,
+      params
     );
     let staffMember = (staff as any[])[0];
 
@@ -567,9 +577,18 @@ export const updateStaff = async (req: AuthRequest, res: Response): Promise<Resp
     const fields = Object.keys(updates).map((key) => `${key} = ?`).join(', ');
     const values = Object.values(updates);
 
+    const scope = req.tenant;
+    const params: any[] = [...values, staffId];
+    let predicate = '';
+    // The update only lands when the staff member is in the caller's hospital.
+    if (!scope?.platformWide) {
+      predicate = ' AND hospital_id = ?';
+      params.push(scope?.hospitalId ?? -1);
+    }
+
     const [result] = await pool.query(
-      `UPDATE staff SET ${fields} WHERE id = ?`,
-      [...values, staffId]
+      `UPDATE staff SET ${fields} WHERE id = ?${predicate}`,
+      params
     );
 
     if ((result as any).affectedRows === 0) {
@@ -595,7 +614,16 @@ export const deleteStaff = async (req: AuthRequest, res: Response): Promise<Resp
       return res.status(404).json({ error: 'Staff member not found' });
     }
 
-    const [result] = await pool.query('DELETE FROM staff WHERE id = ?', [staffId]);
+    const scope = req.tenant;
+    const params: any[] = [staffId];
+    let predicate = '';
+    // The deletion only lands when the staff member is in the caller's hospital.
+    if (!scope?.platformWide) {
+      predicate = ' AND hospital_id = ?';
+      params.push(scope?.hospitalId ?? -1);
+    }
+
+    const [result] = await pool.query(`DELETE FROM staff WHERE id = ?${predicate}`, params);
 
     if ((result as any).affectedRows === 0) {
       return res.status(404).json({ error: 'Staff member not found' });

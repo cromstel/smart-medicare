@@ -20,6 +20,44 @@ class InvalidInputError extends Error {
   }
 }
 
+/**
+ * The modules a permission may be granted on.
+ *
+ * 'all' is deliberately absent: it is the platform-wide escape hatch that the
+ * auth middleware treats as authoritative (middleware/auth.ts), so it is
+ * seeded on the super-admin role and is never a grantable module. Anything a
+ * route does not guard with requirePermission is absent too, so a caller with
+ * role:edit cannot manufacture permission for a module that does not exist.
+ */
+const GRANTABLE_MODULES = new Set([
+  'auditLog',
+  'appointments',
+  'dashboard',
+  'documents',
+  'emergency',
+  'finance',
+  'financial',
+  'hospitals',
+  'inventory',
+  'insurance',
+  'lab_orders',
+  'lab_results',
+  'medical_history',
+  'patients',
+  'pharmacy',
+  'purchaseOrder',
+  'radiology',
+  'radiology_orders',
+  'reports',
+  'role',
+  'roles',
+  'settings',
+  'staff',
+  'supplier',
+  'superAdmin',
+  'users',
+]);
+
 /** Path parameters are strings; only a positive integer can address a row. */
 const parseId = (value: unknown): number | null => {
   const asString = String(value ?? '');
@@ -317,6 +355,9 @@ export const updateRolePermissions = async (req: AuthRequest, res: Response): Pr
       }
       if (module.length > 50) {
         return res.status(400).json({ error: 'Permission module is too long' });
+      }
+      if (module === 'all' || !GRANTABLE_MODULES.has(module)) {
+        return res.status(400).json({ error: 'Unknown permission module' });
       }
 
       // The permissions table has no department_id column: a permission is

@@ -192,13 +192,38 @@ export const updatePurchaseOrder = async (req: AuthRequest, res: Response): Prom
     const orderId = String(id);
     const body = (req.body ?? {}) as Record<string, any>;
 
+    // Confirm the order is within the caller's tenant scope before anything is
+    // touched. An order of another hospital is not found, not forbidden,
+    // mirroring getPurchaseOrderById / getPurchaseOrders.
+    const scope = req.tenant;
+    const scopeParams: any[] = [id];
+    let scopePredicate = '';
+    if (!scope?.platformWide) {
+      scopePredicate = ' AND hospital_id = ?';
+      scopeParams.push(scope?.hospitalId ?? -1);
+    }
+    const [owned] = await connection.query(
+      `SELECT id, hospital_id FROM purchase_orders WHERE id = ?${scopePredicate}`,
+      scopeParams
+    );
+    const order = (owned as any[])[0];
+    if (!order) {
+      await rollbackQuietly(connection);
+      transactionSettled = true;
+      return res.status(404).json({ error: 'Purchase order not found' });
+    }
+    const orderHospitalId = order.hospital_id;
+
     const allowedFields = PURCHASE_ORDER_UPDATE_FIELDS.filter(
       (field) => body[field] !== undefined && body[field] !== null
     );
     if (allowedFields.length > 0) {
       const fields = allowedFields.map((field) => `${field} = ?`).join(', ');
       const values = allowedFields.map((field) => body[field]);
-      await connection.query(`UPDATE purchase_orders SET ${fields} WHERE id = ?`, [...values, id]);
+      await connection.query(
+        `UPDATE purchase_orders SET ${fields} WHERE id = ?${scopePredicate}`,
+        [...values, id, ...scopeParams.slice(1)]
+      );
     }
 
     const rawStatus = body.status;
@@ -232,16 +257,25 @@ export const updatePurchaseOrder = async (req: AuthRequest, res: Response): Prom
       await connection.query('UPDATE purchase_orders SET status = ? WHERE id = ?', [status, id]);
 
       if (status === 'delivered') {
-        // Receiving the order raises the stock of every line.
+        // Receiving the order raises the stock of every line, but only for
+        // stock that belongs to the order's own hospital. A platform-wide
+        // caller may receive an order for any hospital; when the order has no
+        // hospital recorded, the stock is adjusted without a hospital filter.
         const [orderItems] = await connection.query(
           'SELECT * FROM purchase_order_items WHERE purchase_order_id = ?',
           [id]
         );
         for (const item of orderItems as any[]) {
           if (!item?.medicine_id) continue;
+          const stockParams: any[] = [item.quantity, item.medicine_id];
+          let stockPredicate = '';
+          if (orderHospitalId !== null) {
+            stockPredicate = ' AND hospital_id = ?';
+            stockParams.push(orderHospitalId);
+          }
           await connection.query(
-            'UPDATE medicines_inventory SET stock_level = stock_level + ? WHERE id = ?',
-            [item.quantity, item.medicine_id]
+            `UPDATE medicines_inventory SET stock_level = stock_level + ? WHERE id = ?${stockPredicate}`,
+            stockParams
           );
         }
       }
@@ -291,8 +325,29 @@ export const deletePurchaseOrder = async (req: AuthRequest, res: Response): Prom
     connection = await pool.getConnection();
     await connection.beginTransaction();
     const { id } = req.params;
+
+    // Confirm the order is within the caller's tenant scope before anything is
+    // deleted, mirroring getPurchaseOrderById / getPurchaseOrders. An order of
+    // another hospital is not found, not forbidden.
+    const scope = req.tenant;
+    const params: any[] = [id];
+    let predicate = '';
+    if (!scope?.platformWide) {
+      predicate = ' AND hospital_id = ?';
+      params.push(scope?.hospitalId ?? -1);
+    }
+    const [owned] = await connection.query(
+      `SELECT id FROM purchase_orders WHERE id = ?${predicate}`,
+      params
+    );
+    if ((owned as any[]).length === 0) {
+      await rollbackQuietly(connection);
+      transactionSettled = true;
+      return res.status(404).json({ error: 'Purchase order not found' });
+    }
+
     await connection.query('DELETE FROM purchase_order_items WHERE purchase_order_id = ?', [id]);
-    await connection.query('DELETE FROM purchase_orders WHERE id = ?', [id]);
+    await connection.query(`DELETE FROM purchase_orders WHERE id = ?${predicate}`, params);
     await connection.commit();
     transactionSettled = true;
     res.json({ message: 'Purchase order deleted successfully' });

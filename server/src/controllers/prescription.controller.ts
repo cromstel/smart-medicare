@@ -2,6 +2,7 @@ import type { Response } from 'express'
 import { v4 as uuidv4 } from 'uuid'
 import pool from '../config/database.js'
 import type { AuthRequest } from '../middleware/auth.js'
+import { patientBelongsToTenant } from '../middleware/tenant.js'
 import { validatePrescription } from '../services/drugInteractions.service.js'
 
 const toStatus = (s: string) => {
@@ -30,7 +31,6 @@ const CLIENT_SETTABLE_STATUSES = ['new', 'cancelled'] as const
  * into the SQL and every update failed with ER_BAD_FIELD_ERROR.
  */
 const PRESCRIPTION_UPDATE_FIELDS = [
-  'patient_id',
   'doctor_id',
   'medicine_id',
   'dose',
@@ -93,6 +93,15 @@ export const createPrescription = async (req: AuthRequest, res: Response): Promi
     const { patient_id, doctor_id, medicine_id, dose, frequency, quantity, duration_days, notes } = req.body
     const id = uuidv4()
 
+    const scope = req.tenant
+    // A caller can only prescribe to patients of their own hospital.
+    if (!scope?.platformWide) {
+      if (!(await patientBelongsToTenant(Number(patient_id ?? -1), scope))) {
+        res.status(404).json({ error: 'Patient not found' })
+        return
+      }
+    }
+
     // Basic safety validations
     const [meds] = await pool.query('SELECT * FROM medicines_inventory WHERE id = ?', [medicine_id])
     const med = (meds as any[])[0]
@@ -141,6 +150,13 @@ export const updatePrescription = async (req: AuthRequest, res: Response): Promi
     const [existingRows] = await pool.query('SELECT patient_id, medicine_id FROM prescriptions WHERE id = ?', [id])
     const existing = (existingRows as any[])[0]
     if (!existing) { res.status(404).json({ error: 'Prescription not found' }); return }
+
+    const scope = req.tenant
+    // A caller can only touch prescriptions of patients of their own hospital.
+    if (!scope?.platformWide && !(await patientBelongsToTenant(existing.patient_id, scope))) {
+      res.status(404).json({ error: 'Prescription not found' })
+      return
+    }
 
     const allowedFields = PRESCRIPTION_UPDATE_FIELDS.filter(
       (field) => body[field] !== undefined
@@ -212,6 +228,13 @@ export const refillPrescription = async (req: AuthRequest, res: Response): Promi
     const prescription = (rows as any[])[0]
     if (!prescription) { res.status(404).json({ error: 'Prescription not found' }); return }
 
+    const scope = req.tenant
+    // A caller can only refill prescriptions of patients of their own hospital.
+    if (!scope?.platformWide && !(await patientBelongsToTenant(prescription.patient_id, scope))) {
+      res.status(404).json({ error: 'Prescription not found' })
+      return
+    }
+
     // The prescribed date is the course start, so it is moved to today. The
     // quantity is topped back up to the prescribed amount.
     await pool.query(
@@ -234,6 +257,17 @@ export const refillPrescription = async (req: AuthRequest, res: Response): Promi
 export const deletePrescription = async (req: AuthRequest, res: Response): Promise<Response | void> => {
   try {
     const { id } = req.params
+    const [rows] = await pool.query('SELECT patient_id FROM prescriptions WHERE id = ?', [id])
+    const prescription = (rows as any[])[0]
+    if (!prescription) { res.status(404).json({ error: 'Prescription not found' }); return }
+
+    const scope = req.tenant
+    // A caller can only delete prescriptions of patients of their own hospital.
+    if (!scope?.platformWide && !(await patientBelongsToTenant(prescription.patient_id, scope))) {
+      res.status(404).json({ error: 'Prescription not found' })
+      return
+    }
+
     await pool.query('DELETE FROM prescriptions WHERE id = ?', [id])
     await pool.query('INSERT INTO audit_logs (user_id, action, module, record_id) VALUES (?, ?, ?, ?)', [req.user?.id, 'delete', 'pharmacy', id])
     res.json({ message: 'Prescription deleted' })

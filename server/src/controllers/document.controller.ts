@@ -304,6 +304,10 @@ export const updateDocument = async (req: AuthRequest, res: Response): Promise<R
     const fields = allowedFields.map((field) => `${field} = ?`).join(', ');
     const values = allowedFields.map((field) => {
       const value = (updates as any)[field];
+      // The document name is used as a path segment when the file is written
+      // to a temp directory for preview/download, so a client-supplied name is
+      // reduced to a safe file name before it is stored.
+      if (field === 'name') return safeFileName(value);
       return field === 'category' ? normalizeCategory(value) : value;
     });
 

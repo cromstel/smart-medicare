@@ -2,17 +2,39 @@ import type { Response } from 'express';
 import pool from '../config/database.js';
 import type { AuthRequest } from '../middleware/auth.js';
 
-export const getDashboardStats = async (_req: AuthRequest, res: Response): Promise<Response | void> => {
+/** A hospital key no real row can have: confines a caller with no hospital to nothing. */
+const NO_HOSPITAL = -1;
+
+export const getDashboardStats = async (req: AuthRequest, res: Response): Promise<Response | void> => {
   try {
+    const scope = req.tenant;
+    const platformWide = Boolean(scope?.platformWide);
+    const hospitalId = scope?.hospitalId ?? null;
+
+    // A caller who is not platform-wide is confined to their own hospital, and
+    // the scope comes from the account's own row (worked out by the auth
+    // middleware) -- never from anything the request names. The
+    // requirePermission('dashboard', ...) gate already refused callers who
+    // have neither a hospital nor the platform-wide permission.
+    const patientFilter = platformWide ? '' : 'AND hospital_id = ?';
+    const patientParams: unknown[] = platformWide ? [] : [hospitalId ?? NO_HOSPITAL];
+
+    const appointmentJoin = platformWide ? '' : 'JOIN patients p ON p.id = a.patient_id';
+    const appointmentFilter = platformWide ? '' : 'AND p.hospital_id = ?';
+    const appointmentParams: unknown[] = platformWide ? [] : [hospitalId ?? NO_HOSPITAL];
+
     // Get total patients
     const [patientCount] = await pool.query(
-      'SELECT COUNT(*) as count FROM patients WHERE status = "active"'
+      `SELECT COUNT(*) as count FROM patients WHERE status = 'active' ${patientFilter}`,
+      patientParams
     );
     const totalPatients = (patientCount as any[])[0].count;
 
     // Get today's appointments
     const [appointmentCount] = await pool.query(
-      'SELECT COUNT(*) as count FROM appointments WHERE appointment_date = CURDATE() AND status = "scheduled"'
+      `SELECT COUNT(*) as count FROM appointments a ${appointmentJoin}
+       WHERE a.appointment_date = CURDATE() AND a.status = 'scheduled' ${appointmentFilter}`,
+      appointmentParams
     );
     const todayAppointments = (appointmentCount as any[])[0].count;
 
@@ -45,20 +67,22 @@ export const getDashboardStats = async (_req: AuthRequest, res: Response): Promi
         DATE_FORMAT(created_at, '%b') as month,
         COUNT(*) as patients
        FROM patients
-       WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
+       WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH) ${patientFilter}
        GROUP BY DATE_FORMAT(created_at, '%Y-%m'), DATE_FORMAT(created_at, '%b')
-       ORDER BY DATE_FORMAT(created_at, '%Y-%m')`
+       ORDER BY DATE_FORMAT(created_at, '%Y-%m')`,
+      patientParams
     );
 
     // Get weekly appointments
     const [weeklyAppointments] = await pool.query(
-      `SELECT 
+      `SELECT
         DAYNAME(appointment_date) as day,
         COUNT(*) as appointments
-       FROM appointments
-       WHERE appointment_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
+       FROM appointments a ${appointmentJoin}
+       WHERE appointment_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) ${appointmentFilter}
        GROUP BY DAYOFWEEK(appointment_date), DAYNAME(appointment_date)
-       ORDER BY DAYOFWEEK(appointment_date)`
+       ORDER BY DAYOFWEEK(appointment_date)`,
+      appointmentParams
     );
 
     // Get recent activities (last 10)
@@ -68,10 +92,12 @@ export const getDashboardStats = async (_req: AuthRequest, res: Response): Promi
           module as name,
           created_at as time
       FROM
-          audit_logs
+          audit_logs al
+          ${platformWide ? '' : 'JOIN users u ON u.id = al.user_id AND u.hospital_id = ?'}
       ORDER BY
-          created_at DESC
-      LIMIT 10`
+          al.created_at DESC
+      LIMIT 10`,
+      platformWide ? [] : [hospitalId ?? NO_HOSPITAL]
     );
 
     res.json({

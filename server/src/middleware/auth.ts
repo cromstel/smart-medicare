@@ -375,6 +375,8 @@ export const requirePermission = (module: string, action: 'view' | 'add' | 'edit
         'documents',
         'emergency',
         'pharmacy',
+        'dashboard',
+        'financial',
         'patient', // portal module
       ]);
       if (hospitalScopedModules.has(module)) {

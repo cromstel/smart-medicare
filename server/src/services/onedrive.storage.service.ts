@@ -140,11 +140,21 @@ export class OneDriveStorageProvider implements IStorageProvider {
         }
       );
 
-      const tempDir = './temp';
+      // The previewed document's name comes from the database, and a document's
+      // name can be set by a client, so it is reduced to something that cannot
+      // mean anything to the filesystem before it is used as a path. The temp
+      // directory is resolved to an absolute path and the written path is
+      // checked to stay inside it, so a name carrying a parent reference cannot
+      // write outside the temporary directory.
+      const tempDir = path.resolve('./temp');
       if (!fs.existsSync(tempDir)) {
-        fs.mkdirSync(tempDir);
+        fs.mkdirSync(tempDir, { recursive: true });
       }
-      const tempFilePath = `${tempDir}/${fileName}`;
+      const storedName = safeFileName(fileName);
+      const tempFilePath = path.join(tempDir, storedName);
+      if (!isInsideDirectory(tempDir, tempFilePath)) {
+        throw new Error('Failed to preview file from OneDrive');
+      }
       const writer = fs.createWriteStream(tempFilePath);
 
       previewResponse.data.pipe(writer);

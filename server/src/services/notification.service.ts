@@ -448,7 +448,11 @@ function buildClinicalScope(
     params.push(scope.staffId);
   }
 
-  if (clauses.length === 0) return { sql: '', params: [] };
+  // Fail closed: a caller with no hospital scope and no staff scope must not
+  // get an unscoped query that returns every hospital's records. A predicate
+  // that matches nothing keeps every scanner scoped even when the tenant
+  // cannot be determined.
+  if (clauses.length === 0) return { sql: ' AND 1 = 0', params: [] };
   return { sql: ` AND (${clauses.join(' OR ')})`, params };
 }
 
@@ -685,6 +689,10 @@ async function scanPrescriptionRefills(scope: ScannerScope): Promise<ScannerCoun
 async function scanInventoryAlerts(scope: ScannerScope): Promise<ScannerCounts> {
   if (!scope.canViewInventory) return { inventory_alert: 0 };
 
+  // Inventory alerts are per hospital: a caller without a hospital scope sees
+  // no alerts at all, so another hospital's stock can never surface here.
+  if (scope.hospitalId === null) return { inventory_alert: 0 };
+
   const [rows] = await pool.query<RowDataPacket[]>(
     `SELECT id,
             medicine_name,
@@ -694,8 +702,10 @@ async function scanInventoryAlerts(scope: ScannerScope): Promise<ScannerCounts> 
        FROM medicines_inventory
       WHERE low_stock_threshold > 0
         AND stock_level <= low_stock_threshold
+        AND hospital_id = ?
       ORDER BY stock_level ASC
-      LIMIT 50`
+      LIMIT 50`,
+    [scope.hospitalId]
   );
 
   let created = 0;

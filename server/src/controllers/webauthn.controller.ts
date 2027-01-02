@@ -166,24 +166,28 @@ export const loginOptions = async (req: Request, res: Response): Promise<Respons
       [email.trim().toLowerCase()]
     );
     const user = users[0];
-    if (!user) return res.status(404).json({ error: 'No account found for that email' });
 
-    const [credRows] = await pool.query<WebAuthnRow[]>(
-      'SELECT credential_id FROM webauthn_credentials WHERE user_id = ?',
-      [user.id]
-    );
-    if (credRows.length === 0) {
-      return res.status(400).json({ error: 'This account has no registered passkeys' });
+    let credentialRows: WebAuthnRow[] = [];
+    if (user) {
+      const [credRows] = await pool.query<WebAuthnRow[]>(
+        'SELECT credential_id FROM webauthn_credentials WHERE user_id = ?',
+        [user.id]
+      );
+      credentialRows = credRows;
     }
 
     const rp = getRpConfig();
     const options = await generateAuthenticationOptions({
       rpID: rp.id,
-      allowCredentials: credRows.map((c) => ({ id: c.credential_id, type: 'public-key' })),
+      allowCredentials: credentialRows.map((c) => ({ id: c.credential_id, type: 'public-key' })),
       userVerification: 'preferred',
       timeout: 60_000
     });
 
+    // The same shape whether or not the account exists and whether or not it
+    // has passkeys: this endpoint never confirms or denies an email address
+    // (CWE-203 email enumeration). An account without passkeys gets the same
+    // response and the ceremony fails client-side, just like an unknown email.
     res.json({ options, challengeToken: signChallenge(options.challenge) });
   } catch (error) {
     console.error('webauthn loginOptions failed:', error);

@@ -16,10 +16,24 @@ const logAudit = async (userId: any, action: string, module: string, recordId: a
   } catch (_error) { /* Audit logging errors are intentionally ignored */ }
 };
 
+/**
+ * Returns the SQL predicate and params to confine a query to the caller's
+ * hospital. Platform-wide callers are unscoped; non-platform-wide callers get
+ * `AND hospital_id = ?` bound to their own hospital. The middleware already
+ * refuses non-platform-wide callers without a hospital context, so a caller
+ * reaching a controller always has either platformWide or hospitalId.
+ */
+const tenantSql = (req: AuthRequest): { pred: string; params: any[] } => {
+  if (req.tenant?.platformWide) return { pred: '', params: [] };
+  const hospitalId = req.tenant?.hospitalId ?? -1;
+  return { pred: ' AND hospital_id = ?', params: [hospitalId] };
+};
+
 // Chart of Accounts
-export const getAccounts = async (_req: AuthRequest, res: Response): Promise<Response | void> => {
+export const getAccounts = async (req: AuthRequest, res: Response): Promise<Response | void> => {
   try {
-    const [accounts] = await pool.query('SELECT * FROM accounts ORDER BY account_code');
+    const { pred, params } = tenantSql(req);
+    const [accounts] = await pool.query(`SELECT * FROM accounts WHERE 1=1${pred} ORDER BY account_code`, params);
     res.json(accounts);
   } catch (_error) {
     res.status(500).json({ error: 'Failed to fetch accounts' });
@@ -29,7 +43,8 @@ export const getAccounts = async (_req: AuthRequest, res: Response): Promise<Res
 export const getAccountById = async (req: AuthRequest, res: Response): Promise<Response | void> => {
   try {
     const { id } = req.params;
-    const [accounts] = await pool.query('SELECT * FROM accounts WHERE id = ?', [id]);
+    const { pred, params } = tenantSql(req);
+    const [accounts] = await pool.query(`SELECT * FROM accounts WHERE id = ?${pred}`, [id, ...params]);
     const account = (accounts as any[])[0];
     if (!account) {
       return res.status(404).json({ error: 'Account not found' });
@@ -50,9 +65,10 @@ export const createAccount = async (req: AuthRequest, res: Response): Promise<Re
       level = parent ? (parent.level || 0) + 1 : 0;
     }
     const accountCode = `ACC-${uuidv4().slice(0, 8)}`;
-  await pool.query(
-      'INSERT INTO accounts (account_code, name, type, parent_id, level, balance) VALUES (?, ?, ?, ?, ?, ?)',
-      [accountCode, accountName, accountType, parentAccountId || null, level, balance ?? 0]
+    const { pred, params } = tenantSql(req);
+    await pool.query(
+      `INSERT INTO accounts (account_code, name, type, parent_id, level, balance, hospital_id) VALUES (?, ?, ?, ?, ?, ?, ?${pred.slice(4)})`,
+      [accountCode, accountName, accountType, parentAccountId || null, level, balance ?? 0, ...params]
     );
     await logAudit((req.user as any)?.id, 'CREATE', 'financial', accountCode, { accountName, accountType, parentAccountId, balance });
     res.status(201).json({ message: 'Account created successfully', account_code: accountCode });
@@ -77,8 +93,9 @@ export const updateAccount = async (req: AuthRequest, res: Response): Promise<Re
       return res.status(400).json({ error: 'No valid fields to update' });
     }
     const fields = Object.keys(filteredUpdates).map(key => `${key} = ?`).join(', ');
-    const values = [...Object.values(filteredUpdates), id];
-    await pool.query(`UPDATE accounts SET ${fields} WHERE id = ?`, values);
+    const { pred, params } = tenantSql(req);
+    const values = [...Object.values(filteredUpdates), id, ...params];
+    await pool.query(`UPDATE accounts SET ${fields} WHERE id = ?${pred}`, values);
     await logAudit((req.user as any)?.id, 'UPDATE', 'financial', id, filteredUpdates);
     res.json({ message: 'Account updated successfully' });
   } catch (_error) {
@@ -89,7 +106,8 @@ export const updateAccount = async (req: AuthRequest, res: Response): Promise<Re
 export const deleteAccount = async (req: AuthRequest, res: Response): Promise<Response | void> => {
   try {
     const { id } = req.params;
-  await pool.query('DELETE FROM accounts WHERE id = ?', [id]);
+    const { pred, params } = tenantSql(req);
+    await pool.query(`DELETE FROM accounts WHERE id = ?${pred}`, [id, ...params]);
     await logAudit((req.user as any)?.id, 'DELETE', 'financial', id);
     res.json({ message: 'Account deleted successfully' });
   } catch (_error) {
@@ -120,6 +138,9 @@ export const getTransactions = async (req: AuthRequest, res: Response): Promise<
       query += ' AND t.date <= ?';
       params.push(endDate);
     }
+    const { pred, params: tparams } = tenantSql(req);
+    query += pred;
+    params.push(...tparams);
     const [transactions] = await pool.query(query, params);
     res.json(transactions);
   } catch (_error) {
@@ -130,12 +151,13 @@ export const getTransactions = async (req: AuthRequest, res: Response): Promise<
 export const getTransactionById = async (req: AuthRequest, res: Response): Promise<Response | void> => {
   try {
     const { id } = req.params;
+    const { pred, params } = tenantSql(req);
     const [transactions] = await pool.query(
       `SELECT t.*, a.name AS account_name
        FROM transactions t
        LEFT JOIN accounts a ON t.account_id = a.id
-       WHERE t.id = ?`,
-      [id]
+       WHERE t.id = ?${pred}`,
+      [id, ...params]
     );
     const transaction = (transactions as any[])[0];
     if (!transaction) {
@@ -150,6 +172,8 @@ export const getTransactionById = async (req: AuthRequest, res: Response): Promi
 export const createTransaction = async (req: AuthRequest, res: Response): Promise<Response | void> => {
   try {
     const { accountId, transactionDate, description, debit, credit, reference } = req.body;
+    const { params } = tenantSql(req);
+    const hospitalId = params[0];
     const transactionId = await inTransaction((connection) =>
       postTransaction(connection, {
         accountId: Number(accountId),
@@ -159,6 +183,7 @@ export const createTransaction = async (req: AuthRequest, res: Response): Promis
         credit: Number(credit ?? 0),
         reference: reference || null,
         createdBy: (req.user as any)?.id || null,
+        hospitalId,
       })
     );
     await logAudit((req.user as any)?.id, 'CREATE', 'financial', transactionId, { accountId, transactionDate, description, debit, credit, reference });
@@ -184,19 +209,20 @@ export const updateTransaction = async (req: AuthRequest, res: Response): Promis
       return res.status(400).json({ error: 'No valid fields to update' });
     }
     const fields = Object.keys(filteredUpdates).map(key => `${key} = ?`).join(', ');
-    const values = [...Object.values(filteredUpdates), id];
+    const { pred, params } = tenantSql(req);
+    const values = [...Object.values(filteredUpdates), id, ...params];
 
     // The balance follows the transaction. Changing what a transaction says
     // without moving the balance leaves the two telling different stories.
     await inTransaction(async (connection) => {
       const [rows] = await connection.query<any[]>(
-        'SELECT account_id, debit, credit FROM transactions WHERE id = ? LIMIT 1',
-        [id]
+        `SELECT account_id, debit, credit, hospital_id FROM transactions WHERE id = ?${pred}`,
+        [id, ...params]
       );
       const existing = (rows as any[])[0];
       if (!existing) return;
 
-      await connection.query(`UPDATE transactions SET ${fields} WHERE id = ?`, values);
+      await connection.query(`UPDATE transactions SET ${fields} WHERE id = ?${pred}`, values);
 
       const [accountRows] = await connection.query<any[]>(
         'SELECT type FROM accounts WHERE id = ? LIMIT 1',
@@ -228,11 +254,12 @@ export const updateTransaction = async (req: AuthRequest, res: Response): Promis
 export const deleteTransaction = async (req: AuthRequest, res: Response): Promise<Response | void> => {
   try {
     const { id } = req.params;
+    const { pred, params } = tenantSql(req);
     // The balance goes back with the transaction. Removing the row without
     // moving the balance leaves the account showing money that is not there.
     await inTransaction(async (connection) => {
       await reverseTransaction(connection, Number(id));
-      await connection.query('DELETE FROM transactions WHERE id = ?', [id]);
+      await connection.query(`DELETE FROM transactions WHERE id = ?${pred}`, [id, ...params]);
     });
     res.json({ message: 'Transaction deleted successfully' });
   } catch (_error) {
@@ -247,15 +274,16 @@ export const generateReport = async (req: AuthRequest, res: Response): Promise<R
     if (!reportType || !startDate || !endDate) {
       return res.status(400).json({ error: 'Report type, start date, and end date are required' });
     }
+    const { pred, params } = tenantSql(req);
     switch (reportType) {
       case 'income_statement': {
         const [incomeRows] = await pool.query(
-          'SELECT name, SUM(credit - debit) AS amount FROM transactions t JOIN accounts a ON t.account_id=a.id WHERE a.type = ? AND t.date BETWEEN ? AND ? GROUP BY a.id, a.name',
-          [startDate, endDate, 'income']
+          `SELECT name, SUM(credit - debit) AS amount FROM transactions t JOIN accounts a ON t.account_id=a.id WHERE a.type = ? AND t.date BETWEEN ? AND ?${pred} GROUP BY a.id, a.name`,
+          ['income', startDate, endDate, ...params]
         );
         const [expenseRows] = await pool.query(
-          'SELECT name, SUM(debit - credit) AS amount FROM transactions t JOIN accounts a ON t.account_id=a.id WHERE a.type = ? AND t.date BETWEEN ? AND ? GROUP BY a.id, a.name',
-          [startDate, endDate, 'income']
+          `SELECT name, SUM(debit - credit) AS amount FROM transactions t JOIN accounts a ON t.account_id=a.id WHERE a.type = ? AND t.date BETWEEN ? AND ?${pred} GROUP BY a.id, a.name`,
+          ['expense', startDate, endDate, ...params]
         );
         const totalIncome = (incomeRows as any[]).reduce((s, r) => s + (Number(r.amount) || 0), 0);
         const totalExpenses = (expenseRows as any[]).reduce((s, r) => s + (Number(r.amount) || 0), 0);
@@ -263,16 +291,17 @@ export const generateReport = async (req: AuthRequest, res: Response): Promise<R
         return res.json({ title: 'Income Statement', period: { startDate, endDate }, income: incomeRows, expenses: expenseRows, totals: { totalIncome, totalExpenses, netProfit } });
       }
       case 'balance_sheet': {
-        const [assetRows] = await pool.query('SELECT name, balance FROM accounts WHERE type = "asset"');
-        const [liabilityRows] = await pool.query('SELECT name, balance FROM accounts WHERE type = "liability"');
+        const { pred: bp, params: bparams } = tenantSql(req);
+        const [assetRows] = await pool.query(`SELECT name, balance FROM accounts WHERE type = "asset"${bp}`, bparams);
+        const [liabilityRows] = await pool.query(`SELECT name, balance FROM accounts WHERE type = "liability"${bp}`, bparams);
         const totalAssets = (assetRows as any[]).reduce((s, r) => s + (Number(r.balance) || 0), 0);
         const totalLiabilities = (liabilityRows as any[]).reduce((s, r) => s + (Number(r.balance) || 0), 0);
         return res.json({ title: 'Balance Sheet', totals: { totalAssets, totalLiabilities }, assets: assetRows, liabilities: liabilityRows });
       }
       case 'cash_flow': {
         const [rows] = await pool.query(
-          'SELECT date, SUM(credit - debit) AS net_flow FROM transactions WHERE date BETWEEN ? AND ? GROUP BY date ORDER BY date',
-          [startDate, endDate, 'income']
+          `SELECT date, SUM(credit - debit) AS net_flow FROM transactions WHERE date BETWEEN ? AND ?${pred} GROUP BY date ORDER BY date`,
+          [startDate, endDate, ...params]
         );
         return res.json({ title: 'Cash Flow', period: { startDate, endDate }, daily: rows });
       }
@@ -289,9 +318,11 @@ export const createInvoice = async (req: AuthRequest, res: Response): Promise<Re
   try {
     const { patientId, items, dueDate } = req.body;
     const invoiceId = `INV-${uuidv4().slice(0, 8)}`;
+    const { pred, params } = tenantSql(req);
+    const hospitalId = params[0];
     const [result] = await pool.query(
-      'INSERT INTO invoices (invoice_id, patient_id, date, due_date, status, total_amount, created_by) VALUES (?, ?, CURDATE(), ?, ?, 0, ?)',
-      [invoiceId, patientId || null, dueDate || null, (req.user as any)?.id || null]
+      `INSERT INTO invoices (invoice_id, patient_id, date, due_date, status, total_amount, created_by, hospital_id) VALUES (?, ?, CURDATE(), ?, ?, 0, ?, ?${pred.slice(4)})`,
+      [invoiceId, patientId || null, dueDate || null, (req.user as any)?.id || null, hospitalId, ...params]
     );
     const insertId = (result as any).insertId;
     let total = 0;
@@ -314,8 +345,9 @@ export const createInvoice = async (req: AuthRequest, res: Response): Promise<Re
 export const finalizeInvoice = async (req: AuthRequest, res: Response): Promise<Response | void> => {
   try {
     const { id } = req.params;
-    await pool.query("UPDATE invoices SET status = 'finalized' WHERE id = ?", [id]);
-    const [[invoice]]: any = await pool.query('SELECT total_amount FROM invoices WHERE id = ?', [id]);
+    const { pred, params } = tenantSql(req);
+    await pool.query(`UPDATE invoices SET status = 'finalized' WHERE id = ?${pred}`, [id, ...params]);
+    const [[invoice]]: any = await pool.query(`SELECT total_amount FROM invoices WHERE id = ?${pred}`, [id, ...params]);
     const amount = Number(invoice?.total_amount || 0);
     if (amount > 0) {
       const [[incomeAccount]]: any = await pool.query("SELECT id FROM accounts WHERE type = 'income' LIMIT 1");
@@ -323,6 +355,7 @@ export const finalizeInvoice = async (req: AuthRequest, res: Response): Promise<
       if (accountId) {
         // The invoice is income, so it is posted as a credit to the income
         // account, and the income account's balance moves with it.
+        const { params: tparams } = tenantSql(req);
         await inTransaction((connection) =>
           postTransaction(connection, {
             accountId,
@@ -332,6 +365,7 @@ export const finalizeInvoice = async (req: AuthRequest, res: Response): Promise<
             credit: amount,
             reference: `INV:${id}`,
             createdBy: (req.user as any)?.id || null,
+            hospitalId: tparams[0],
           })
         );
       }
@@ -347,11 +381,13 @@ export const recordPayment = async (req: AuthRequest, res: Response): Promise<Re
   try {
     const { invoiceId, amount, method, reference } = req.body;
     const paymentId = `PAY-${uuidv4().slice(0, 8)}`;
+    const { pred, params } = tenantSql(req);
+    const hospitalId = params[0];
   await pool.query(
-      'INSERT INTO payments (payment_id, invoice_id, amount, method, date, reference, created_by) VALUES (?, ?, ?, ?, CURDATE(), ?, ?)',
-      [paymentId, invoiceId, amount, method || 'other', reference || null, (req.user as any)?.id || null]
-    );
-    await pool.query("UPDATE invoices SET status = 'paid' WHERE id = ?", [invoiceId]);
+    `INSERT INTO payments (payment_id, invoice_id, amount, method, date, reference, created_by, hospital_id) VALUES (?, ?, ?, ?, CURDATE(), ?, ?, ?${pred.slice(4)})`,
+    [paymentId, invoiceId, amount, method || 'other', reference || null, (req.user as any)?.id || null, hospitalId, ...params]
+  );
+    await pool.query(`UPDATE invoices SET status = 'paid' WHERE id = ?${pred}`, [invoiceId, ...params]);
     await logAudit((req.user as any)?.id, 'CREATE', 'financial', paymentId, { invoiceId, amount, method });
     const [[incomeAccount]]: any = await pool.query("SELECT id FROM accounts WHERE type = 'income' LIMIT 1");
     const accountId = incomeAccount?.id;
@@ -365,6 +401,7 @@ export const recordPayment = async (req: AuthRequest, res: Response): Promise<Re
           credit: Number(amount),
           reference: `PAY:${paymentId}`,
           createdBy: (req.user as any)?.id || null,
+          hospitalId,
         })
       );
     }
@@ -379,10 +416,12 @@ export const createExpense = async (req: AuthRequest, res: Response): Promise<Re
   try {
     const { category, vendor, date, amount, description } = req.body;
     const expenseId = `EXP-${uuidv4().slice(0, 8)}`;
+    const { pred, params } = tenantSql(req);
+    const hospitalId = params[0];
   await pool.query(
-      'INSERT INTO expenses (expense_id, category, vendor, date, amount, description, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      [expenseId, category, vendor || null, date, amount, description || null, (req.user as any)?.id || null]
-    );
+    `INSERT INTO expenses (expense_id, category, vendor, date, amount, description, created_by, hospital_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?${pred.slice(4)})`,
+    [expenseId, category, vendor || null, date, amount, description || null, (req.user as any)?.id || null, hospitalId, ...params]
+  );
     await logAudit((req.user as any)?.id, 'CREATE', 'financial', expenseId, { category, vendor, date, amount });
     const [[expenseAccount]]: any = await pool.query("SELECT id FROM accounts WHERE type = 'expense' LIMIT 1");
     const accountId = expenseAccount?.id;
@@ -398,6 +437,7 @@ export const createExpense = async (req: AuthRequest, res: Response): Promise<Re
           credit: 0,
           reference: `EXP:${expenseId}`,
           createdBy: (req.user as any)?.id || null,
+          hospitalId,
         })
       );
     }
@@ -413,10 +453,12 @@ export const createPayroll = async (req: AuthRequest, res: Response): Promise<Re
     const { staffId, periodStart, periodEnd, gross, deductions } = req.body;
     const payrollId = `PAYR-${uuidv4().slice(0, 8)}`;
     const net = Number(gross) - Number(deductions || 0);
+    const { pred, params } = tenantSql(req);
+    const hospitalId = params[0];
   await pool.query(
-      'INSERT INTO payroll (payroll_id, staff_id, period_start, period_end, gross_amount, deductions, net_amount, status, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [payrollId, staffId, periodStart, periodEnd, gross, deductions ?? 0, net, 'processed', (req.user as any)?.id || null]
-    );
+    `INSERT INTO payroll (payroll_id, staff_id, period_start, period_end, gross_amount, deductions, net_amount, status, created_by, hospital_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?${pred.slice(4)})`,
+    [payrollId, staffId, periodStart, periodEnd, gross, deductions ?? 0, net, 'processed', (req.user as any)?.id || null, hospitalId, ...params]
+  );
     await logAudit((req.user as any)?.id, 'CREATE', 'financial', payrollId, { staffId, periodStart, periodEnd, gross, net });
     const [[expenseAccount]]: any = await pool.query("SELECT id FROM accounts WHERE type = 'expense' LIMIT 1");
     const accountId = expenseAccount?.id;
@@ -430,6 +472,7 @@ export const createPayroll = async (req: AuthRequest, res: Response): Promise<Re
           credit: 0,
           reference: `PAYR:${payrollId}`,
           createdBy: (req.user as any)?.id || null,
+          hospitalId,
         })
       );
     }
@@ -443,10 +486,12 @@ export const createPayroll = async (req: AuthRequest, res: Response): Promise<Re
 export const createTaxRule = async (req: AuthRequest, res: Response): Promise<Response | void> => {
   try {
     const { name, rate, appliesTo, effectiveFrom, effectiveTo } = req.body;
+    const { pred, params } = tenantSql(req);
+    const hospitalId = params[0];
   await pool.query(
-      'INSERT INTO tax_rules (name, rate, applies_to, effective_from, effective_to) VALUES (?, ?, ?, ?, ?)',
-      [name, rate, appliesTo, effectiveFrom, effectiveTo || null]
-    );
+    `INSERT INTO tax_rules (name, rate, applies_to, effective_from, effective_to, hospital_id) VALUES (?, ?, ?, ?, ?, ?${pred.slice(4)})`,
+    [name, rate, appliesTo, effectiveFrom, effectiveTo || null, hospitalId, ...params]
+  );
     await logAudit((req.user as any)?.id, 'CREATE', 'financial', null, { name, rate, appliesTo });
     res.status(201).json({ message: 'Tax rule created' });
   } catch (_error) {
@@ -457,9 +502,10 @@ export const createTaxRule = async (req: AuthRequest, res: Response): Promise<Re
 export const calculateTax = async (req: AuthRequest, res: Response): Promise<Response | void> => {
   try {
     const { amount, appliesTo, date } = req.body;
+    const { pred, params } = tenantSql(req);
     const [rules] = await pool.query(
-      'SELECT rate FROM tax_rules WHERE applies_to = ? AND (effective_from <= ? AND (effective_to IS NULL OR effective_to >= ?)) ORDER BY effective_from DESC LIMIT 1',
-      [appliesTo, date, date]
+      `SELECT rate FROM tax_rules WHERE applies_to = ? AND (effective_from <= ? AND (effective_to IS NULL OR effective_to >= ?))${pred} ORDER BY effective_from DESC LIMIT 1`,
+      [appliesTo, date, date, ...params]
     );
     const rate = (rules as any[])[0]?.rate ?? 0;
     const tax = Number(amount) * Number(rate) / 100;
@@ -474,22 +520,23 @@ export const forecast = async (req: AuthRequest, res: Response): Promise<Respons
   try {
     const { metric, periods } = req.query as any;
     const count = Number(periods) || 3;
+    const { pred, params } = tenantSql(req);
     let baseQuery = '';
     // The account type is a parameter rather than part of the statement: a
     // double-quoted literal is a string in MySQL but an identifier in a
     // session running with ANSI_QUOTES, so the same statement meant two
     // different things on two servers.
-    const params: unknown[] = [];
+    const allParams: any[] = [...params];
     if (metric === 'income') {
-      baseQuery = "SELECT DATE_FORMAT(date, '%Y-%m') AS period, SUM(credit - debit) AS value FROM transactions t JOIN accounts a ON t.account_id=a.id WHERE a.type = ? GROUP BY period ORDER BY period DESC LIMIT 6";
-      params.push('income');
+      baseQuery = `SELECT DATE_FORMAT(date, '%Y-%m') AS period, SUM(credit - debit) AS value FROM transactions t JOIN accounts a ON t.account_id=a.id WHERE a.type = ?${pred} GROUP BY period ORDER BY period DESC LIMIT 6`;
+      allParams.push('income');
     } else if (metric === 'expense') {
-      baseQuery = "SELECT DATE_FORMAT(date, '%Y-%m') AS period, SUM(debit - credit) AS value FROM transactions t JOIN accounts a ON t.account_id=a.id WHERE a.type = ? GROUP BY period ORDER BY period DESC LIMIT 6";
-      params.push('expense');
+      baseQuery = `SELECT DATE_FORMAT(date, '%Y-%m') AS period, SUM(debit - credit) AS value FROM transactions t JOIN accounts a ON t.account_id=a.id WHERE a.type = ?${pred} GROUP BY period ORDER BY period DESC LIMIT 6`;
+      allParams.push('expense');
     } else {
-      baseQuery = "SELECT DATE_FORMAT(date, '%Y-%m') AS period, SUM(credit - debit) AS value FROM transactions GROUP BY period ORDER BY period DESC LIMIT 6";
+      baseQuery = `SELECT DATE_FORMAT(date, '%Y-%m') AS period, SUM(credit - debit) AS value FROM transactions WHERE 1=1${pred} GROUP BY period ORDER BY period DESC LIMIT 6`;
     }
-    const [rows] = await pool.query(baseQuery, params);
+    const [rows] = await pool.query(baseQuery, allParams);
     const values = (rows as any[]).map(r => Number(r.value) || 0).reverse();
 
     // Calculate simple moving average (SMA) with a window of 3
@@ -542,32 +589,33 @@ export const exportPdf = async (req: AuthRequest, res: Response): Promise<Respon
 
     let rows: any[] = [];
     let title = '';
+    const { pred, params } = tenantSql(req);
 
     switch (reportType) {
       case 'income_statement': {
         const [incomeRows] = await pool.query(
-          'SELECT name, SUM(credit - debit) AS amount FROM transactions t JOIN accounts a ON t.account_id=a.id WHERE a.type = ? AND t.date BETWEEN ? AND ? GROUP BY a.id, a.name',
-          [startDate, endDate, 'income']
+          `SELECT name, SUM(credit - debit) AS amount FROM transactions t JOIN accounts a ON t.account_id=a.id WHERE a.type = ? AND t.date BETWEEN ? AND ?${pred} GROUP BY a.id, a.name`,
+          ['income', startDate, endDate, ...params]
         );
         const [expenseRows] = await pool.query(
-          'SELECT name, SUM(debit - credit) AS amount FROM transactions t JOIN accounts a ON t.account_id=a.id WHERE a.type = ? AND t.date BETWEEN ? AND ? GROUP BY a.id, a.name',
-          [startDate, endDate, 'income']
+          `SELECT name, SUM(debit - credit) AS amount FROM transactions t JOIN accounts a ON t.account_id=a.id WHERE a.type = ? AND t.date BETWEEN ? AND ?${pred} GROUP BY a.id, a.name`,
+          ['expense', startDate, endDate, ...params]
         );
         rows = [...(incomeRows as any[]).map(r => ({ type: 'Income', ...r })), ...(expenseRows as any[]).map(r => ({ type: 'Expense', ...r }))];
         title = 'Income Statement';
         break;
       }
       case 'balance_sheet': {
-        const [assetRows] = await pool.query('SELECT name, balance FROM accounts WHERE type = "asset"');
-        const [liabilityRows] = await pool.query('SELECT name, balance FROM accounts WHERE type = "liability"');
+        const [assetRows] = await pool.query(`SELECT name, balance FROM accounts WHERE type = "asset"${pred}`, params);
+        const [liabilityRows] = await pool.query(`SELECT name, balance FROM accounts WHERE type = "liability"${pred}`, params);
         rows = [...(assetRows as any[]).map(r => ({ type: 'Asset', ...r })), ...(liabilityRows as any[]).map(r => ({ type: 'Liability', ...r }))];
         title = 'Balance Sheet';
         break;
       }
       case 'cash_flow': {
         const [cfRows] = await pool.query(
-          'SELECT date, SUM(credit - debit) AS net_flow FROM transactions WHERE date BETWEEN ? AND ? GROUP BY date ORDER BY date',
-          [startDate, endDate, 'income']
+          `SELECT date, SUM(credit - debit) AS net_flow FROM transactions WHERE date BETWEEN ? AND ?${pred} GROUP BY date ORDER BY date`,
+          [startDate, endDate, ...params]
         );
         rows = cfRows as any[];
         title = 'Cash Flow';
@@ -601,30 +649,31 @@ export const exportExcel = async (req: AuthRequest, res: Response): Promise<Resp
     }
 
     let rows: any[] = [];
+    const { pred, params } = tenantSql(req);
 
     switch (reportType) {
       case 'income_statement': {
         const [incomeRows] = await pool.query(
-          'SELECT name, SUM(credit - debit) AS amount FROM transactions t JOIN accounts a ON t.account_id=a.id WHERE a.type = ? AND t.date BETWEEN ? AND ? GROUP BY a.id, a.name',
-          [startDate, endDate, 'income']
+          `SELECT name, SUM(credit - debit) AS amount FROM transactions t JOIN accounts a ON t.account_id=a.id WHERE a.type = ? AND t.date BETWEEN ? AND ?${pred} GROUP BY a.id, a.name`,
+          ['income', startDate, endDate, ...params]
         );
         const [expenseRows] = await pool.query(
-          'SELECT name, SUM(debit - credit) AS amount FROM transactions t JOIN accounts a ON t.account_id=a.id WHERE a.type = ? AND t.date BETWEEN ? AND ? GROUP BY a.id, a.name',
-          [startDate, endDate, 'income']
+          `SELECT name, SUM(debit - credit) AS amount FROM transactions t JOIN accounts a ON t.account_id=a.id WHERE a.type = ? AND t.date BETWEEN ? AND ?${pred} GROUP BY a.id, a.name`,
+          ['expense', startDate, endDate, ...params]
         );
         rows = [...(incomeRows as any[]).map(r => ({ type: 'Income', ...r })), ...(expenseRows as any[]).map(r => ({ type: 'Expense', ...r }))];
         break;
       }
       case 'balance_sheet': {
-        const [assetRows] = await pool.query('SELECT name, balance FROM accounts WHERE type = "asset"');
-        const [liabilityRows] = await pool.query('SELECT name, balance FROM accounts WHERE type = "liability"');
+        const [assetRows] = await pool.query(`SELECT name, balance FROM accounts WHERE type = "asset"${pred}`, params);
+        const [liabilityRows] = await pool.query(`SELECT name, balance FROM accounts WHERE type = "liability"${pred}`, params);
         rows = [...(assetRows as any[]).map(r => ({ type: 'Asset', ...r })), ...(liabilityRows as any[]).map(r => ({ type: 'Liability', ...r }))];
         break;
       }
       case 'cash_flow': {
         const [cfRows] = await pool.query(
-          'SELECT date, SUM(credit - debit) AS net_flow FROM transactions WHERE date BETWEEN ? AND ? GROUP BY date ORDER BY date',
-          [startDate, endDate, 'income']
+          `SELECT date, SUM(credit - debit) AS net_flow FROM transactions WHERE date BETWEEN ? AND ?${pred} GROUP BY date ORDER BY date`,
+          [startDate, endDate, ...params]
         );
         rows = cfRows as any[];
         break;

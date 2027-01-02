@@ -56,6 +56,10 @@ export const getVitals = async (req: AuthRequest, res: Response): Promise<void> 
       from: query.from,
       to: query.to,
       limit: query.limit ? Number(query.limit) : undefined,
+      // The readings are the patients', and the patients belong to hospitals:
+      // a non-platform-wide caller only ever sees their own hospital's
+      // readings. A caller without a hospital is confined to nothing.
+      hospitalId: req.tenant?.platformWide ? undefined : req.tenant?.hospitalId ?? -1,
     });
 
     res.status(200).json({ vitals: records, count: records.length });
@@ -172,7 +176,8 @@ export const createVital = async (req: AuthRequest, res: Response): Promise<void
             : Number(body.oxygenSaturation),
         notes: body.notes === undefined || body.notes === null ? undefined : String(body.notes),
       },
-      recorder
+      recorder,
+      req.tenant
     );
 
     if (!vital) {
@@ -197,27 +202,31 @@ export const updateVital = async (req: AuthRequest, res: Response): Promise<void
     const { id } = req.params as { id: string };
     const body = req.body as Record<string, unknown>;
 
-    const vital = await vitalsService.updateVital(id, {
-      recordedAt: body.recordedAt ? String(body.recordedAt) : undefined,
-      recordedBy: body.recordedBy ? String(body.recordedBy) : undefined,
-      systolicBp: body.systolicBp === undefined ? undefined : Number(body.systolicBp),
-      diastolicBp: body.diastolicBp === undefined ? undefined : Number(body.diastolicBp),
-      heartRate: body.heartRate === undefined ? undefined : Number(body.heartRate),
-      temperature: body.temperature === undefined ? undefined : Number(body.temperature),
-      respiratoryRate:
-        body.respiratoryRate === undefined
-          ? undefined
-          : body.respiratoryRate === null
-            ? null
-            : Number(body.respiratoryRate),
-      oxygenSaturation:
-        body.oxygenSaturation === undefined
-          ? undefined
-          : body.oxygenSaturation === null
-            ? null
-            : Number(body.oxygenSaturation),
-      notes: body.notes === undefined ? undefined : body.notes === null ? null : String(body.notes),
-    });
+    const vital = await vitalsService.updateVital(
+      id,
+      {
+        recordedAt: body.recordedAt ? String(body.recordedAt) : undefined,
+        recordedBy: body.recordedBy ? String(body.recordedBy) : undefined,
+        systolicBp: body.systolicBp === undefined ? undefined : Number(body.systolicBp),
+        diastolicBp: body.diastolicBp === undefined ? undefined : Number(body.diastolicBp),
+        heartRate: body.heartRate === undefined ? undefined : Number(body.heartRate),
+        temperature: body.temperature === undefined ? undefined : Number(body.temperature),
+        respiratoryRate:
+          body.respiratoryRate === undefined
+            ? undefined
+            : body.respiratoryRate === null
+              ? null
+              : Number(body.respiratoryRate),
+        oxygenSaturation:
+          body.oxygenSaturation === undefined
+            ? undefined
+            : body.oxygenSaturation === null
+              ? null
+              : Number(body.oxygenSaturation),
+        notes: body.notes === undefined ? undefined : body.notes === null ? null : String(body.notes),
+      },
+      req.tenant
+    );
 
     if (!vital) {
       res.status(404).json({ error: 'Vitals record not found' });
@@ -234,12 +243,12 @@ export const updateVital = async (req: AuthRequest, res: Response): Promise<void
 /**
  * DELETE /api/vitals/:id
  */
-export const deleteVital = async (req: Request, res: Response): Promise<void> => {
+export const deleteVital = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     if (handleValidation(req, res)) return;
 
     const { id } = req.params as { id: string };
-    const deleted = await vitalsService.deleteVital(id);
+    const deleted = await vitalsService.deleteVital(id, req.tenant);
     if (!deleted) {
       res.status(404).json({ error: 'Vitals record not found' });
       return;

@@ -100,6 +100,7 @@ INSERT INTO permissions (role_id, module, can_view, can_add, can_edit, can_delet
 (2, 'purchaseOrder', 1, 1, 1, 1),
 (2, 'staff', 1, 1, 1, 1),
 (2, 'supplier', 1, 1, 1, 1),
+(2, 'auditLog', 1, 1, 1, 1),
 -- Emergency triage board and ER bed state. The module string is the one the
 -- emergency routes guard with requirePermission('emergency', ...).
 (2, 'emergency', 1, 1, 1, 1);

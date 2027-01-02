@@ -626,6 +626,16 @@ export const syncPatients = async (req: AuthRequest, res: Response): Promise<Res
           // is created with a real identifier, so the mapping back to the
           // placeholder is reported.
           const payload = await buildPatientPayload(stripClientFields(patient));
+
+          // A record is created in the caller's own hospital. The hospital
+          // carried by the queued payload is honoured only for a platform-wide
+          // caller; everybody else is confined to their own hospital, matching
+          // createPatient.
+          const scope = req.tenant;
+          if (!scope?.platformWide) {
+            payload.hospitalId = scope?.hospitalId ?? null;
+          }
+
           const insertSql = `INSERT INTO patients
               (patient_id, first_name, last_name, age, gender, phone, email, address, hospital_id)
               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`;
@@ -667,9 +677,21 @@ export const syncPatients = async (req: AuthRequest, res: Response): Promise<Res
           }
           const fields = Object.keys(updates).map((key) => `${key} = ?`).join(', ');
           const values = Object.values(updates);
+
+          // The record is updated where it is AND where the caller's hospital
+          // allows. A record that belongs to another hospital is not updated,
+          // and the answer is the same as for a record that does not exist.
+          const scope = req.tenant;
+          const params: any[] = [...values];
+          let predicate = '';
+          if (!scope?.platformWide) {
+            predicate = ' AND hospital_id = ?';
+            params.push(scope?.hospitalId ?? -1);
+          }
+
           const [result] = await pool.query(
-            `UPDATE patients SET ${fields} WHERE id = ?`,
-            [...values, patientId]
+            `UPDATE patients SET ${fields} WHERE id = ?${predicate}`,
+            [...params, patientId]
           );
           results.push({
             id,
@@ -683,7 +705,19 @@ export const syncPatients = async (req: AuthRequest, res: Response): Promise<Res
             results.push({ id, action, applied: false, error: 'Patient not found' });
             continue;
           }
-          const [result] = await pool.query('DELETE FROM patients WHERE id = ?', [patientId]);
+
+          // The record is removed where it is AND where the caller's hospital
+          // allows. A record that belongs to another hospital is not removed,
+          // and the answer is the same as for a record that does not exist.
+          const scope = req.tenant;
+          const params: any[] = [patientId];
+          let predicate = '';
+          if (!scope?.platformWide) {
+            predicate = ' AND hospital_id = ?';
+            params.push(scope?.hospitalId ?? -1);
+          }
+
+          const [result] = await pool.query(`DELETE FROM patients WHERE id = ?${predicate}`, params);
           results.push({
             id,
             action,

@@ -300,6 +300,15 @@ export const updateHospital = async (req: AuthRequest, res: Response): Promise<R
       return res.status(404).json({ error: 'Hospital not found' });
     }
 
+    const scope = req.tenant;
+    // A caller can only manage their own hospital's record.
+    // A caller with no tenant context is refused, the same as a mismatch:
+    // `scope` must be defined before `.hospitalId` is read, so the check is
+    // written as a nested condition that TypeScript can narrow.
+    if (!scope || (!scope.platformWide && hospitalId !== scope.hospitalId)) {
+      return res.status(404).json({ error: 'Hospital not found' });
+    }
+
     const body = (req.body ?? {}) as Record<string, unknown>;
     const updates: Record<string, unknown> = {};
 
@@ -392,6 +401,15 @@ export const deleteHospital = async (req: AuthRequest, res: Response): Promise<R
       return res.status(404).json({ error: 'Hospital not found' });
     }
 
+    const scope = req.tenant;
+    // A caller can only manage their own hospital's record.
+    // A caller with no tenant context is refused, the same as a mismatch:
+    // `scope` must be defined before `.hospitalId` is read, so the check is
+    // written as a nested condition that TypeScript can narrow.
+    if (!scope || (!scope.platformWide && hospitalId !== scope.hospitalId)) {
+      return res.status(404).json({ error: 'Hospital not found' });
+    }
+
     const [result] = await pool.query('DELETE FROM hospitals WHERE id = ?', [hospitalId]);
 
     if ((result as any).affectedRows === 0) {
@@ -419,6 +437,15 @@ export const updateSubdomain = async (req: AuthRequest, res: Response): Promise<
     const hospitalId = parseId(id);
 
     if (hospitalId === null) {
+      return res.status(404).json({ error: 'Hospital not found' });
+    }
+
+    const scope = req.tenant;
+    // A caller can only manage their own hospital's addressing.
+    // A caller with no tenant context is refused, the same as a mismatch:
+    // `scope` must be defined before `.hospitalId` is read, so the check is
+    // written as a nested condition that TypeScript can narrow.
+    if (!scope || (!scope.platformWide && hospitalId !== scope.hospitalId)) {
       return res.status(404).json({ error: 'Hospital not found' });
     }
 

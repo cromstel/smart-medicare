@@ -168,20 +168,29 @@ export const updateClinicalNote = async (req: AuthRequest, res: Response): Promi
       input.tags = clinicalNotesService.sanitizeTags(body.tags);
     }
 
-    const note = await clinicalNotesService.updateClinicalNote(Number(req.params.id), input);
-
+    // The note belongs to a patient of the caller's own hospital. Verify the
+    // tenant before applying the write, so a note of another hospital's patient
+    // is never corrected. Reading first also surfaces 404 for a note that does
+    // not exist, without revealing whether it belongs to another hospital.
+    const note = await clinicalNotesService.getClinicalNote(Number(req.params.id));
     if (!note) {
       res.status(404).json({ error: 'Clinical note not found' });
       return;
     }
 
-    // The note belongs to a patient of the caller's own hospital.
     if (!(await patientBelongsToTenant(Number(note.patientId), req.tenant))) {
       res.status(404).json({ error: 'Clinical note not found' });
       return;
     }
 
-    res.status(200).json(note);
+    const updated = await clinicalNotesService.updateClinicalNote(Number(req.params.id), input);
+
+    if (!updated) {
+      res.status(404).json({ error: 'Clinical note not found' });
+      return;
+    }
+
+    res.status(200).json(updated);
   } catch (error) {
     console.error('Error updating clinical note:', error instanceof Error ? error.message : error);
     res.status(500).json({ error: 'Failed to update clinical note' });

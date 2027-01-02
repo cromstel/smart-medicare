@@ -149,9 +149,26 @@ export const listDispensingEvents = async (
 
 /** Reads a single dispensing event, or null when it does not exist. */
 export const getDispensingEvent = async (
-  id: number
+  id: number,
+  /**
+   * The hospital the event is confined to. Undefined means no confinement
+   * (platform-wide caller). A number restricts the read to that hospital's
+   * patients; an event of another hospital's patient is not disclosed.
+   */
+  hospitalId?: number | null
 ): Promise<DispensingEventRecord | null> => {
-  const [rows] = await pool.query(`${SELECT_EVENT} WHERE de.id = ? LIMIT 1`, [id]);
+  const params: unknown[] = [id];
+  // A dispensing event belongs to the hospital of its patient. Confine the
+  // read to the caller's hospital so an event of another hospital's patient
+  // is not disclosed.
+  const sql =
+    hospitalId !== undefined
+      ? `${SELECT_EVENT} WHERE de.id = ? AND p.hospital_id = ? LIMIT 1`
+      : `${SELECT_EVENT} WHERE de.id = ? LIMIT 1`;
+  if (hospitalId !== undefined) {
+    params.push(hospitalId);
+  }
+  const [rows] = await pool.query(sql, params);
   const list = rows as DispensingEventRecord[];
   return list.length ? list[0] : null;
 };
@@ -242,9 +259,32 @@ export const createDispensingEvent = async (
 };
 
 /** Removes a dispensing event. */
-export const deleteDispensingEvent = async (id: number): Promise<void> => {
-  const [result] = await pool.query('DELETE FROM dispensing_events WHERE id = ?', [id]);
-  const affected = (result as { affectedRows?: number })?.affectedRows ?? 0;
+export const deleteDispensingEvent = async (
+  id: number,
+  /**
+   * The hospital the event is confined to. Undefined means no confinement
+   * (platform-wide caller). A number restricts the delete to that hospital's
+   * patients; an event of another hospital's patient is not removed.
+   */
+  hospitalId?: number | null
+): Promise<void> => {
+  let result: { affectedRows?: number };
+  // A dispensing event belongs to the hospital of its patient. Confine the
+  // delete to the caller's hospital so an event of another hospital's patient
+  // is never removed.
+  if (hospitalId !== undefined) {
+    const [r] = await pool.query(
+      `DELETE de FROM dispensing_events de
+       JOIN patients p ON p.id = de.patient_id
+       WHERE de.id = ? AND p.hospital_id = ?`,
+      [id, hospitalId]
+    );
+    result = r as { affectedRows?: number };
+  } else {
+    const [r] = await pool.query('DELETE FROM dispensing_events WHERE id = ?', [id]);
+    result = r as { affectedRows?: number };
+  }
+  const affected = result?.affectedRows ?? 0;
   if (!affected) {
     throw new DispensingEventError('Dispensing event not found', 404);
   }
