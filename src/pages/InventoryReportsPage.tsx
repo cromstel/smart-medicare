@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { Printer, Download, Clock, FileText } from 'lucide-react';
 import { exportToCSV } from '@/utils/csv';
+import { escapeHtml } from '@/utils/escape';
 import {
   Dialog,
   DialogContent,
@@ -142,11 +143,14 @@ export default function InventoryReportsPage() {
     const headers = Object.keys(rows[0]);
     const formattedHeaders = headers.map(h => h.replace(/_/g, ' ').toUpperCase());
 
-    const tableHeadersHtml = formattedHeaders.map(h => `<th style="border: 1px solid #cbd5e1; padding: 10px 12px; background-color: #f1f5f9; text-align: left; font-size: 11px; font-weight: 700; color: #334155;">${h}</th>`).join('');
+    // Row data comes from the database and can contain attacker-controlled
+    // text (patient and medicine names), so every value written into the print
+    // popup is HTML-escaped to prevent stored XSS.
+    const tableHeadersHtml = formattedHeaders.map(h => `<th style="border: 1px solid #cbd5e1; padding: 10px 12px; background-color: #f1f5f9; text-align: left; font-size: 11px; font-weight: 700; color: #334155;">${escapeHtml(h)}</th>`).join('');
 
     const tableRowsHtml = rows.map((row, idx) => {
       const bg = idx % 2 === 0 ? '#ffffff' : '#f8fafc';
-      const cells = headers.map(h => `<td style="border: 1px solid #e2e8f0; padding: 8px 12px; font-size: 11px; color: #1e293b;">${row[h] !== null && row[h] !== undefined ? String(row[h]) : 'N/A'}</td>`).join('');
+      const cells = headers.map(h => `<td style="border: 1px solid #e2e8f0; padding: 8px 12px; font-size: 11px; color: #1e293b;">${escapeHtml(row[h] !== null && row[h] !== undefined ? String(row[h]) : 'N/A')}</td>`).join('');
       return `<tr style="background-color: ${bg};">${cells}</tr>`;
     }).join('');
 

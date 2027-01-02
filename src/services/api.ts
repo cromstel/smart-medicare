@@ -89,6 +89,17 @@ export class ApiError extends Error {
   }
 }
 
+export interface ClinicalNoteRecord {
+  id: string;
+  patientId: string;
+  patientName: string;
+  doctorName: string;
+  content: string;
+  timestamp: string;
+  tags?: string[];
+}
+
+
 /**
  * The message the API answered with.
  *
@@ -958,6 +969,83 @@ class ApiService {
         offlinePatientQueue.push({ id: id, offlineAction: 'DELETE' });
       }
       return { message: 'Patient deleted offline', id: id };
+    }
+  }
+
+  // Clinical notes endpoints
+  async getClinicalNotes(params?: { patientId?: string; mine?: boolean; limit?: number; offset?: number }) {
+    const searchParams = new URLSearchParams();
+    if (params?.patientId) searchParams.set('patientId', params.patientId);
+    if (params?.mine !== undefined) searchParams.set('mine', String(params.mine));
+    if (params?.limit !== undefined) searchParams.set('limit', String(params.limit));
+    if (params?.offset !== undefined) searchParams.set('offset', String(params.offset));
+    const queryString = searchParams.toString();
+    const url = API_BASE_URL + '/clinical-notes' + (queryString ? '?' + queryString : '');
+
+    try {
+      const response = await fetch(url, {
+        headers: this.getHeaders(),
+      });
+      const data = await this.handleResponse(response);
+      return data as { notes?: ClinicalNoteRecord[] };
+    } catch (error) {
+      console.error('Failed to fetch clinical notes:', error);
+      throw error;
+    }
+  }
+
+
+  async getClinicalNoteById(id: string) {
+    try {
+      const response = await fetch(API_BASE_URL + '/clinical-notes/' + id, {
+        headers: this.getHeaders(),
+      });
+      const data = await this.handleResponse(response);
+      return data as ClinicalNoteRecord;
+    } catch (error) {
+      console.error('Failed to fetch clinical note ' + id + ':', error);
+      throw error;
+    }
+  }
+
+  async createClinicalNote(data: { patientId: string; content: string; tags?: string[] }) {
+    try {
+      const response = await fetch(API_BASE_URL + '/clinical-notes', {
+        method: 'POST',
+        headers: this.getHeaders(),
+        body: JSON.stringify(data),
+      });
+      return this.handleResponse(response);
+    } catch (error) {
+      console.error('Failed to create clinical note:', error);
+      throw error;
+    }
+  }
+
+  async updateClinicalNote(id: string, data: { content?: string; tags?: string[] }) {
+    try {
+      const response = await fetch(API_BASE_URL + '/clinical-notes/' + id, {
+        method: 'PUT',
+        headers: this.getHeaders(),
+        body: JSON.stringify(data),
+      });
+      return this.handleResponse(response);
+    } catch (error) {
+      console.error('Failed to update clinical note ' + id + ':', error);
+      throw error;
+    }
+  }
+
+  async deleteClinicalNote(id: string) {
+    try {
+      const response = await fetch(API_BASE_URL + '/clinical-notes/' + id, {
+        method: 'DELETE',
+        headers: this.getHeaders(),
+      });
+      return this.handleResponse(response);
+    } catch (error) {
+      console.error('Failed to delete clinical note ' + id + ':', error);
+      throw error;
     }
   }
 

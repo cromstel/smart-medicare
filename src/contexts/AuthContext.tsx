@@ -37,6 +37,12 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+export function useHasPermission() {
+  const context = useContext(AuthContext);
+  if (!context) throw new Error('useHasPermission must be used within an AuthProvider');
+  return context.hasPermission;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isAuthLoading, setIsAuthLoading] = useState(true);

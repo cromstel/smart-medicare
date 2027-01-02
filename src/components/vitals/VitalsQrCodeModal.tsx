@@ -13,6 +13,7 @@ import { QrCode, Copy, Check, Download, Printer, ShieldCheck, User } from 'lucid
 import { toast } from 'sonner';
 import type { VitalsRecord } from '@/types/vitals';
 import { APP_NAME } from '@/config/app';
+import { escapeHtml } from '@/utils/escape';
 
 interface VitalsQrCodeModalProps {
   open: boolean;
@@ -108,11 +109,22 @@ export function VitalsQrCodeModal({
       toast.error('Unable to open print preview');
       return;
     }
+    // Every value injected into the print window is HTML-escaped so
+    // attacker-controlled patient data cannot break out of markup and run
+    // script in the popup's same-origin context.
+    const safeName = escapeHtml(patientName);
+    const safeId = escapeHtml(patientId);
+    const bp = latestVital
+      ? `${escapeHtml(String(latestVital.systolicBp))}/${escapeHtml(String(latestVital.diastolicBp))} mmHg`
+      : 'N/A';
+    const hr = latestVital ? `${escapeHtml(String(latestVital.heartRate))} bpm` : 'N/A';
+    const temperature = latestVital ? `${escapeHtml(String(latestVital.temperature.toFixed(1)))}°C` : 'N/A';
+
     printWindow.document.write(`
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Rapid Patient Intake QR - ${patientName}</title>
+          <title>Rapid Patient Intake QR - ${safeName}</title>
           <style>
             body { font-family: sans-serif; padding: 24px; text-align: center; }
             .card { border: 2px solid #0f172a; border-radius: 12px; padding: 24px; max-width: 400px; margin: 0 auto; }
@@ -126,11 +138,11 @@ export function VitalsQrCodeModal({
           <div class="card">
             <h2>SMART HEALTH MANAGER</h2>
             <p><strong>Rapid Intake Passport</strong></p>
-            <div class="badge">Patient ID: ${patientId}</div>
-            <h3>${patientName}</h3>
+            <div class="badge">Patient ID: ${safeId}</div>
+            <h3>${safeName}</h3>
             ${qrDataUrl ? `<img src="${qrDataUrl}" alt="Intake QR Code" />` : ''}
-            <p><strong>BP:</strong> ${latestVital ? `${latestVital.systolicBp}/${latestVital.diastolicBp} mmHg` : 'N/A'}</p>
-            <p><strong>HR:</strong> ${latestVital ? `${latestVital.heartRate} bpm` : 'N/A'} | <strong>Temp:</strong> ${latestVital ? `${latestVital.temperature.toFixed(1)}°C` : 'N/A'}</p>
+            <p><strong>BP:</strong> ${bp}</p>
+            <p><strong>HR:</strong> ${hr} | <strong>Temp:</strong> ${temperature}</p>
             <p><small>Scan code with ${APP_NAME} Scanner for immediate ER/Ward admission</small></p>
           </div>
           <script>window.onload = function() { window.print(); window.close(); }</script>

@@ -30,6 +30,8 @@ import {
   ClipboardList,
   BarChart3,
   ClipboardCheck,
+  Gauge,
+  Siren,
   Sparkles,
 } from 'lucide-react';
 
@@ -47,6 +49,9 @@ const menuItems = [
   { title: 'Inventory Reports', icon: BarChart3, path: '/inventory-reports' },
   { title: 'Prescription', icon: ClipboardCheck, path: '/prescriptions' },
   { title: 'Financial', icon: DollarSign, path: '/financial' },
+  { title: "Vitals", icon: Gauge, path: "/vitals" },
+  { title: "Clinical Notes", icon: FileText, path: "/clinical-notes" },
+  { title: "Emergency", icon: Siren, path: "/emergency" }
 ];
 
 const adminItems = [
