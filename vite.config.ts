@@ -171,7 +171,7 @@ export default defineConfig(({ command, mode }) => {
       // comes from VITE_HOST, the port from VITE_PORT, and the host allow-list
       // from VITE_ALLOWED_HOSTS. There is no written-down port or host name:
       // a value that is missing is reported by name.
-      host: env.VITE_HOST || process.env.VITE_HOST || (isProduction && isServing ? publishedHost() : DEFAULT_DEV_HOST),
+      host: process.env.VITE_HOST || env.VITE_HOST || (isProduction && isServing ? publishedHost() : DEFAULT_DEV_HOST),
       port: isServing ? resolveDevPort(env.VITE_PORT || process.env.VITE_PORT) : undefined,
       // VITE_PORT, not PORT: PORT already belongs to the API server
       // (server/src/index.ts reads it from the environment). Sharing one
@@ -184,7 +184,7 @@ export default defineConfig(({ command, mode }) => {
       allowedHosts: isServing ? resolveAllowedHosts(env.VITE_ALLOWED_HOSTS || process.env.VITE_ALLOWED_HOSTS, isProduction, { allowedHosts: env.VITE_ALLOWED_HOSTS, frontendUrl: env.FRONTEND_URL }) : true,
     },
     preview: {
-      host: env.VITE_HOST || process.env.VITE_HOST || (isProduction && isServing ? publishedHost() : DEFAULT_DEV_HOST),
+      host: process.env.VITE_HOST || env.VITE_HOST || (isProduction && isServing ? publishedHost() : DEFAULT_DEV_HOST),
       port: isServing ? resolveDevPort(env.VITE_PORT || process.env.VITE_PORT) : undefined,
       strictPort: true,
       allowedHosts: isServing ? resolveAllowedHosts(env.VITE_ALLOWED_HOSTS || process.env.VITE_ALLOWED_HOSTS, isProduction, { allowedHosts: env.VITE_ALLOWED_HOSTS, frontendUrl: env.FRONTEND_URL }) : true,

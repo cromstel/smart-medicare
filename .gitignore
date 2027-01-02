@@ -35,6 +35,7 @@ test-results/
 *.tsbuildinfo
 lint_output.txt
 .vitest-full-output.txt
+.vitest/
 *.txt
 coverage/
 # Database backups (may contain PHI) — never commit
