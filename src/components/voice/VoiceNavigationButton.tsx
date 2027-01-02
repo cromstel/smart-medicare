@@ -226,7 +226,7 @@ export function VoiceNavigationButton() {
               </span>
               <span className="font-mono text-slate-400">Shortcut: Alt+V</span>
             </div>
-            <p className="text-foreground font-medium min-h-[2rem] flex items-center italic">
+            <p className="text-foreground font-medium min-h-8 flex items-center italic">
               {transcript ? `"${transcript}"` : isListening ? 'Listening for command... (e.g. "Go to patients")' : 'Click Listen or press Alt+V to start'}
             </p>
             {lastMatchedCommand && (

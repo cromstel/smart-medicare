@@ -222,7 +222,7 @@ export default function AppointmentDensityHeatMap() {
                         style={{ width: `${Math.min(100, (hourTotal / 30) * 100)}%` }}
                       />
                     </div>
-                    <span className="text-[10px] font-mono text-muted-foreground min-w-[14px]">
+                    <span className="text-[10px] font-mono text-muted-foreground min-w-3.5">
                       {hourTotal}
                     </span>
                   </div>

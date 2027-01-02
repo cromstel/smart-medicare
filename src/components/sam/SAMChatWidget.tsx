@@ -377,7 +377,7 @@ export function SAMChatWidget() {
         className={cn(
           'fixed z-50 flex-col overflow-hidden border border-border bg-card shadow-lg',
           'inset-x-0 bottom-0 h-[85vh] rounded-t-2xl',
-          'sm:inset-x-auto sm:right-5 sm:bottom-36 sm:h-[32rem] sm:w-[24rem] sm:rounded-2xl'
+          'sm:inset-x-auto sm:right-5 sm:bottom-36 sm:h-[32rem] sm:w-96 sm:rounded-2xl'
         )}
         // The panel stays in the document so the button's `aria-controls`
         // always points at a real element; it is taken out of the layout and

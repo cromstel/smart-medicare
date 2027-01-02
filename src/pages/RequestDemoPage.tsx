@@ -188,7 +188,7 @@ export default function RequestDemoPage() {
               </p>
               <ul className="flex flex-col gap-3 text-sm text-primary-foreground/90 sm:flex-row sm:flex-wrap">
                 {benefitItems.map(({ icon: Icon, label, description }) => (
-                  <li key={label} className="flex items-start gap-3 rounded-xl border border-primary-foreground/15 bg-primary-foreground/5 px-4 py-3 sm:max-w-[16rem] sm:flex-1">
+                  <li key={label} className="flex items-start gap-3 rounded-xl border border-primary-foreground/15 bg-primary-foreground/5 px-4 py-3 sm:max-w-64 sm:flex-1">
                     <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-accent/30 bg-accent/15 text-accent">
                       <Icon className="h-4 w-4" aria-hidden="true" />
                     </span>
